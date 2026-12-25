@@ -2,6 +2,7 @@ node_modules/
 .next/
 .cache/
 public/operators/
+public/set/
 *.tsbuildinfo
 .env*
 !.env.example

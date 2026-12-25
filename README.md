@@ -1,6 +1,6 @@
 # Arknights Tactics
 
-A Next.js starter with an empty `/` and a local asset workshop at `/data`.
+A TFT-style auto battler with Arknights operators. The game is at `/`, and a local asset workshop is at `/data`.
 
 ## Run
 
@@ -8,8 +8,33 @@ Requires Node.js 22.18 or newer and npm.
 
 ```sh
 npm install
+npm run assets
 npm run dev
 ```
+
+`npm run assets` downloads the unit and enemy sprites (about 52 MB) to `public/set/`, which Git ignores. It can be rerun safely. Without it, units appear as lettered tokens.
+
+## The game
+
+Open [the game](http://127.0.0.1:3000/). You play against seven bots that choose random legal actions.
+
+- Drag units between the bench and the board. Drag a unit onto the shop to sell it, and drag an item onto a unit to equip it.
+- **D** rerolls, **F** buys XP, **E** sells the unit under the pointer.
+- Click a player to watch their board or fight. Click a loot orb to open it.
+- The yellow buttons at the top left are for debugging: skip to the next stage, round or phase, add gold, or stop losing health.
+
+| File | Holds |
+|---|---|
+| `lib/game/set.ts` | Units, costs, traits and enemies |
+| `lib/game/rules.ts` | Every tunable number and the round schedule |
+| `lib/game/rounds.ts` | NPC line-ups and loot |
+| `lib/game/combat.ts` | Fights and the stand-in ability of each role |
+| `lib/game/bot.ts` | How bots choose |
+| `app/play/` | Board, sprites and interface |
+
+The rules never touch the screen, so tests play whole matches in milliseconds. Sprites come from [Aceship](https://github.com/Aceship/Arknight-Images), [ArknightsResource](https://github.com/fexli/ArknightsResource) and [Ark-Models](https://github.com/isHarryh/Ark-Models), pinned to exact commits in `scripts/fetch-set.ts`. Older sprites are converted while loading so one Spine 3.8 runtime draws everything.
+
+## Asset workshop
 
 Open [the workshop](http://127.0.0.1:3000/data). Select an operator and outfit, then click **Download & preview**. All available front, back, and base sprite views and the operator's skill icons are downloaded. Click a skill icon to play its full animation sequence, or use the dropdown for full skills and individual clips. Change views, pause, restart, mirror, adjust speed, or zoom in the player.
 
@@ -66,4 +91,4 @@ npm run build
 npm start
 ```
 
-The tests cover inventory filtering, outfit mapping, path validation, multiple atlas pages, integrity failures, atomic imports, cleanup, preservation of changed bundles, additive icon upgrades, official skill mappings, version detection, native JSON decoding, and skill playback with pause, speed, ammo, and manual ending using each vendored Spine animation runtime.
+The tests cover complete bot-only matches with an exact count of the shared pool, the economy, combining, combat, every sprite the game uses, inventory filtering, outfit mapping, path validation, multiple atlas pages, integrity failures, atomic imports, cleanup, preservation of changed bundles, additive icon upgrades, official skill mappings, version detection, native JSON decoding, and skill playback with pause, speed, ammo, and manual ending using each vendored Spine animation runtime.
