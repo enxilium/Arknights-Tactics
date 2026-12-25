@@ -12,6 +12,8 @@ export const XP_PER_BUY = 4;
 export const XP_PER_ROUND = 2;
 export const MAX_INTEREST = 5;
 export const ITEMS_PER_UNIT = 3;
+/** Enemies per round that one gold-earning relic pays for. */
+export const MAX_BOUNTIES = 3;
 
 /** XP needed to leave each level, indexed by level. */
 export const XP_TO_LEVEL = [0, 2, 2, 6, 10, 20, 36, 60, 68, 68];

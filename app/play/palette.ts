@@ -2,40 +2,34 @@
 import type { Cost } from "@/lib/game/set";
 
 export const COLOR = {
-  text: "#f3f6ef",
-  accent: "#3ecfe0",
-  gold: "#f4b93b",
-  health: "#5fd07a",
-  enemy: "#f0604d",
-  mana: "#4c9ff5",
-  arts: "#c39bff",
-  star: "#dfeaf2",
-  shadow: "#070d13",
-  barBack: "#0a1118",
-  platformFar: "#22394a",
-  platformNear: "#2d4a5c",
-  platformEdge: "#152633",
-  tileOwn: "#3a6076",
-  tileOwnLine: "#5b8ba3",
-  tileFar: "#38434f",
-  tileFarLine: "#56626f",
-  bench: "#1d3343",
-  benchLine: "#40657a",
-  drop: "#3ecfe024",
-  dropOver: "#3ecfe08c",
+  text: "#ffffff",
+  ink: "#0b0d10",
+  /** Actions and selection. */
+  act: "#00b0f0",
+  /** Money and warnings. */
+  gold: "#ffd21f",
+  /** Enemies and losses. */
+  enemy: "#ff5b38",
+  /** Allied health. */
+  health: "#8fdcff",
+  mana: "#b4e04a",
+  heal: "#7ff0b0",
+  arts: "#cfa8ff",
+  star: "#e8edf2",
 };
 
+/** The game's own rarity colours. */
 export const COST_COLOR: Record<Cost, string> = {
-  1: "#93a7b5",
-  2: "#46b26f",
-  3: "#4a8fe7",
-  4: "#b365e3",
-  5: "#eda62f",
+  1: "#a7afb9",
+  2: "#c3d84a",
+  3: "#27b4f2",
+  4: "#c9a1ea",
+  5: "#ffa62b",
 };
 
-/** Highlight, body and shade of each loot orb. */
+/** Lit face, middle face and shaded face of each loot crystal. */
 export const ORB_COLOR = {
-  common: ["#ffffff", "#a9bcca", "#4a5e6d"],
-  rare: ["#e0fbff", "#35b5e6", "#0d4a78"],
-  epic: ["#fff6d8", "#f4b02e", "#8a4a08"],
+  common: ["#ffffff", "#aab4bf", "#58626d"],
+  rare: ["#d8f6ff", "#27b4f2", "#0b4a78"],
+  epic: ["#fff3cc", "#ffb52e", "#8a4708"],
 } as const;

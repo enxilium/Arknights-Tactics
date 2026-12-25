@@ -3,7 +3,8 @@
 import type { Game, Player, Spot } from "./game.ts";
 import { BOARD_SIZE, COLS } from "./hex.ts";
 import type { Rng } from "./rng.ts";
-import { REROLL_COST, XP_COST } from "./rules.ts";
+import { ITEMS_PER_UNIT, REROLL_COST, XP_COST } from "./rules.ts";
+import { isFinished, suits, type Item } from "./items.ts";
 import { unitDef } from "./set.ts";
 
 type Action = "buy" | "level" | "reroll" | "place" | "equip" | "sell";
@@ -43,13 +44,25 @@ export function playBotAction(game: Game, player: Player, rng: Rng): void {
       place(game, player, rng, benched, fielded);
       break;
     case "equip":
-      game.equip(player, rng.pick(player.items).uid, rng.pick(fielded));
+      equip(game, player, rng, fielded);
       break;
     case "sell": {
       const cheap = benched.filter((spot) => player.bench[spot.index]!.star === 1);
       if (cheap.length) game.sell(player, rng.pick(cheap));
     }
   }
+}
+
+/** Picks a unit whose role suits what the item is, or would become on it. */
+function equip(game: Game, player: Player, rng: Rng, fielded: Spot[]): void {
+  const item = rng.pick(player.items);
+  const fitting = fielded.filter((spot) => {
+    const unit = player.board[spot.index]!;
+    const half = isFinished(item) ? undefined : unit.items.find((entry) => !isFinished(entry));
+    const result: Item = half ? { uid: 0, parts: [half.parts[0], item.parts[0]] } : item;
+    return (half || unit.items.length < ITEMS_PER_UNIT) && suits(result, unitDef(unit.id).role);
+  });
+  game.equip(player, item.uid, rng.pick(fitting.length ? fitting : fielded));
 }
 
 function spots(player: Player, area: Spot["area"]): Spot[] {

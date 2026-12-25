@@ -1,13 +1,15 @@
 // Loads set sprites and draws them all with the one Spine 3.8 runtime.
 import { spineVersion } from "@/public/spine-player.js";
-import { chooseClips, skinToWear, toSpine38, type ClipInfo, type ClipSet } from "@/lib/spine-convert";
+import { chooseClips, hidesUnit, skinToWear, toSpine38, type ClipInfo, type ClipSet } from "@/lib/spine-convert";
 
 /* The vendored runtime ships without type definitions. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Runtime = any;
 
 type ViewFiles = { skeleton: string; atlas: string; textures: string[] };
-export type SpriteManifest = Record<string, { battle?: ViewFiles; base?: ViewFiles }>;
+/** `battle` faces the viewer, `back` faces away and `base` walks. */
+export type View = "battle" | "back" | "base";
+export type SpriteManifest = Record<string, Partial<Record<View, ViewFiles>>>;
 
 export type SpriteModel = {
   data: any;
@@ -114,7 +116,7 @@ export class SpriteRenderer {
     this.gl = gl;
   }
 
-  /** Returns false when the set's sprites have not been downloaded. */
+  /** Returns false when the set's sprites are missing or predate the back views. */
   async start(): Promise<boolean> {
     await Promise.all([
       script("/vendor/spine/3.8/spine-webgl.js"),
@@ -132,11 +134,11 @@ export class SpriteRenderer {
     const response = await fetch("/set/manifest.json");
     if (!response.ok) return false;
     this.manifest = await response.json();
-    return true;
+    return Object.values(this.manifest).some((views) => views.back);
   }
 
   /** Asks for a sprite. It returns null until loaded, or if there is none. */
-  model(key: string, view: "battle" | "base"): SpriteModel | null {
+  model(key: string, view: View): SpriteModel | null {
     const id = `${key}/${view}`;
     const known = this.models.get(id);
     if (known) return typeof known === "string" ? null : known;
@@ -146,10 +148,6 @@ export class SpriteRenderer {
     this.queue.push({ key: id, files });
     this.pump();
     return null;
-  }
-
-  failed(key: string): boolean {
-    return !this.manifest[key]?.battle || this.models.get(`${key}/battle`) === "missing";
   }
 
   private pump(): void {
@@ -202,6 +200,7 @@ export class SpriteRenderer {
         .flatMap((timeline: any) => timeline.events ?? [])
         .filter((event: any) => /attack/i.test(event.data.name))
         .map((event: any) => event.time),
+      hidden: /Skill/.test(animation.name) && hidesUnit(runtime, data, animation.name, animation.duration),
     }));
     const model: SpriteModel = {
       data,

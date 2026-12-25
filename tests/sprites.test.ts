@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-import { chooseClips, skinToWear, toSpine38 } from "../lib/spine-convert.ts";
+import { chooseClips, hidesUnit, skinToWear, toSpine38 } from "../lib/spine-convert.ts";
 import { NPCS, UNITS } from "../lib/game/set.ts";
 import { spineVersion } from "../public/spine-player.js";
 
@@ -63,6 +63,15 @@ test("clips are found across naming styles", () => {
   });
   assert.equal(pick("Idle", "Attack_Begin", "Attack_Loop@0.3", "Attack_Down_Loop@0.3").attack, "Attack_Loop");
   assert.equal(pick("Idle", "Skill_1_Begin", "Skill_1_Loop@0.4", "Skill_Down_1_Loop@0.4").attack, "Skill_1_Loop");
+  assert.equal(
+    chooseClips([
+      { name: "Attack", duration: 1, hits: [0.3] },
+      { name: "Skill_2", duration: 1, hits: [0.3] },
+      { name: "Skill_3", duration: 1, hits: [0.3], hidden: true },
+    ]).skill,
+    "Skill_2",
+    "a skill that hides the unit is skipped",
+  );
   const twoForms = pick("Idle", "Move", "Die", "2_Idle", "2_Move", "2_Attack@1.3", "2_Die_Begin");
   assert.deepEqual([twoForms.idle, twoForms.move, twoForms.attack], ["2_Idle", "2_Move", "2_Attack"]);
 });
@@ -90,6 +99,7 @@ test("every downloaded sprite decodes, attacks and moves", { skip: !existsSync(m
         name: animation.name,
         duration: animation.duration,
         hits: animation.timelines.some((timeline) => timeline.events?.length) ? [0.1] : [],
+        hidden: /Skill/.test(animation.name) && hidesUnit(spine, data, animation.name, animation.duration),
       })),
     );
     // Only the clips the game plays: a few unused ones are broken in the source files.
@@ -98,13 +108,14 @@ test("every downloaded sprite decodes, attacks and moves", { skip: !existsSync(m
       const skeleton = new spine.Skeleton(data);
       skeleton.setSkin(skinToWear(data));
       skeleton.setToSetupPose();
-      const shown = skeleton.slots.filter((slot: { getAttachment(): unknown }) => slot.getAttachment());
-      assert.ok(shown.length > 3, `${files.skeleton} would be invisible`);
       const state = new spine.AnimationState(new spine.AnimationStateData(data));
       const entry = state.setAnimation(0, name, false);
       for (let step = 0; step < 6; step++) {
         state.update(step ? entry.animationEnd / 5 : 0);
         state.apply(skeleton);
+        // Some sprites start empty and rely on every clip to dress them.
+        const shown = skeleton.slots.filter((slot: { getAttachment(): unknown }) => slot.getAttachment());
+        if (!step) assert.ok(shown.length > 3, `${files.skeleton} ${name} would be invisible`);
         skeleton.updateWorldTransform();
         for (const bone of skeleton.bones)
           assert.ok(Number.isFinite(bone.worldX + bone.worldY + bone.a), `${files.skeleton} ${name}`);
@@ -117,5 +128,12 @@ test("every downloaded sprite decodes, attacks and moves", { skip: !existsSync(m
     assert.ok(battle.idle && battle.attack, `${id} cannot idle or attack`);
     const move = battle.move ?? (manifest[id].base && clips(manifest[id].base).move);
     if (id !== "stormeye") assert.ok(move, `${id} cannot move`);
+    if (!manifest[id].back) continue;
+    const back = clips(manifest[id].back);
+    assert.ok(back.idle && back.attack, `${id} cannot fight with its back turned`);
   }
+  const sideOnly = UNITS.filter(({ id }) => !manifest[id].back).map(({ id }) => id).sort();
+  assert.deepEqual(sideOnly, [
+    "andoain", "damazti", "faust", "frostnova", "mephisto", "patriot", "theresa", "theresis",
+  ]);
 });

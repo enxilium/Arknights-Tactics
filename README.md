@@ -12,7 +12,7 @@ npm run assets
 npm run dev
 ```
 
-`npm run assets` downloads the unit and enemy sprites (about 52 MB) to `public/set/`, which Git ignores. It can be rerun safely. Without it, units appear as lettered tokens.
+`npm run assets` downloads the sprites, backgrounds, portraits and icons (about 80 MB) to `public/set/`, which Git ignores. It can be rerun safely and only fetches what is missing. Without it, units appear as lettered tokens on a plain board.
 
 ## The game
 
@@ -21,7 +21,9 @@ Open [the game](http://127.0.0.1:3000/). You play against seven bots that choose
 - Drag units between the bench and the board. Drag a unit onto the shop to sell it, and drag an item onto a unit to equip it.
 - **D** rerolls, **F** buys XP, **E** sells the unit under the pointer.
 - Click a player to watch their board or fight. Click a loot orb to open it.
-- The yellow buttons at the top left are for debugging: skip to the next stage, round or phase, add gold, or stop losing health.
+- Your arena follows your strongest active faction, and a fight takes place in the home player's arena. Without an active faction you stand on Rhodes Island's deck.
+- Your units face you while planning and turn their backs to you to fight. Eight units have no back sprites and fight side-on.
+- **Debug** at the top left opens buttons to skip to the next stage, round or phase, add gold, or stop losing health.
 
 | File | Holds |
 |---|---|
@@ -30,9 +32,13 @@ Open [the game](http://127.0.0.1:3000/). You play against seven bots that choose
 | `lib/game/rounds.ts` | NPC line-ups and loot |
 | `lib/game/combat.ts` | Fights and the stand-in ability of each role |
 | `lib/game/bot.ts` | How bots choose |
-| `app/play/` | Board, sprites and interface |
+| `lib/arenas.ts` | Each arena's background, floor, colours and faction |
+| `lib/art.ts` | Every portrait, emblem and icon, and where it comes from |
+| `app/play/stage.ts`, `camera.ts` | The arena and the view of the board |
+| `app/play/scene.ts` | Units, bars and effects |
+| `app/play/hud.tsx`, `play.css` | Interface |
 
-The rules never touch the screen, so tests play whole matches in milliseconds. Sprites come from [Aceship](https://github.com/Aceship/Arknight-Images), [ArknightsResource](https://github.com/fexli/ArknightsResource) and [Ark-Models](https://github.com/isHarryh/Ark-Models), pinned to exact commits in `scripts/fetch-set.ts`. Older sprites are converted while loading so one Spine 3.8 runtime draws everything.
+The rules never touch the screen, so tests play whole matches in milliseconds. Sprites and artwork come from [Aceship](https://github.com/Aceship/Arknight-Images), [ArknightsResource](https://github.com/fexli/ArknightsResource) and [Ark-Models](https://github.com/isHarryh/Ark-Models), pinned to exact commits in `scripts/fetch-set.ts`. Older sprites are converted while loading so one Spine 3.8 runtime draws everything.
 
 ## Asset workshop
 

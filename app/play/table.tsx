@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import { Hud } from "./hud";
 import { Scene } from "./scene";
 import { Session } from "./session";
+import { typeClass } from "./type";
 import "./play.css";
 
 export default function Table() {
@@ -124,7 +125,7 @@ function Match({ session, onRestart }: { session: Session; onRestart: () => void
   };
 
   return (
-    <main className="game">
+    <main className={`game ${typeClass}`}>
       <div
         ref={host}
         className="board"

@@ -2,24 +2,23 @@
 import type { Cue, Fight, Fighter, Side } from "@/lib/game/combat";
 import { unitStats } from "@/lib/game/combat";
 import type { CarouselOption, Orb, OwnedUnit, Spot } from "@/lib/game/game";
+import { artUrl } from "@/lib/art";
 import { COLS, HALF_ROWS, hexAt, ROWS, type Hex } from "@/lib/game/hex";
 import { component, type Item } from "@/lib/game/items";
 import { BENCH_SIZE } from "@/lib/game/rules";
 import { UNIT_BY_ID, unitDef } from "@/lib/game/set";
+import { BENCH_ROW, Camera, type Point } from "./camera";
 import { COLOR, COST_COLOR, ORB_COLOR } from "./palette";
+import { Pictures } from "./pictures";
 import type { Session } from "./session";
-import { SpriteRenderer, STANDARD_HEIGHT, type SpriteModel } from "./spine";
+import { SpriteRenderer, STANDARD_HEIGHT, type SpriteModel, type View } from "./spine";
+import { BENCH_GAP, Stage } from "./stage";
 
-const ROW_STEP = 0.6;
-const BENCH_ROW = 8.75;
-const FAR_SCALE = 0.86;
-const BENCH_GAP = 0.86;
-const FONT = '"Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif';
+/** Seconds a unit takes to turn round. */
+const TURN = 0.26;
 
-type Point = { x: number; y: number };
-type View = "battle" | "base";
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-type Puppet = { model: SpriteModel; skeleton: any; state: any };
+type Puppet = { model: SpriteModel; skeleton: any; state: any; clip: string };
 
 type Actor = {
   key: string;
@@ -32,7 +31,9 @@ type Actor = {
   walk: { from: Point; to: Point; start: number; time: number } | null;
   facing: 1 | -1;
   puppets: Partial<Record<View, Puppet>>;
-  clip: string;
+  /** The side being shown, and the turn towards another one. */
+  view: "battle" | "back";
+  turn: { to: "battle" | "back"; start: number } | null;
   walkingUntil: number;
   stunnedUntil: number;
   diedAt: number | null;
@@ -52,12 +53,11 @@ export class Scene {
   private renderer: SpriteRenderer;
   private ground: CanvasRenderingContext2D;
   private overlay: CanvasRenderingContext2D;
-  private width = 0;
-  private height = 0;
+  private camera = new Camera();
+  private pictures = new Pictures();
+  private stage = new Stage(this.camera, this.pictures);
+  private font: string;
   private ratio = 1;
-  private tile = 90;
-  private centerX = 0;
-  private top = 0;
   private now = 0;
   private last = 0;
   private frame = 0;
@@ -69,7 +69,6 @@ export class Scene {
   private side: Side = 0;
   private resize: ResizeObserver;
   private closed = false;
-  private portraitQueue: string[] = [];
 
   constructor(
     private session: Session,
@@ -79,6 +78,7 @@ export class Scene {
     this.ground = canvases.ground.getContext("2d")!;
     this.overlay = canvases.overlay.getContext("2d")!;
     this.renderer = new SpriteRenderer(canvases.units);
+    this.font = getComputedStyle(host).fontFamily;
     this.resize = new ResizeObserver(() => this.layout());
     this.resize.observe(host);
     this.layout();
@@ -86,7 +86,7 @@ export class Scene {
       .start()
       .then((found) => {
         if (this.closed) return;
-        session.spritesMissing = !found;
+        session.artMissing = !found;
         session.notify();
       })
       .catch((error: Error) => {
@@ -108,31 +108,25 @@ export class Scene {
   private layout(): void {
     const { width, height } = this.host.getBoundingClientRect();
     if (!width || !height) return;
-    this.width = width;
-    this.height = height;
     this.ratio = Math.min(2, window.devicePixelRatio || 1);
     for (const canvas of [this.ground.canvas, this.renderer.canvas, this.overlay.canvas]) {
       canvas.width = Math.round(width * this.ratio);
       canvas.height = Math.round(height * this.ratio);
     }
-    const top = 72;
-    const bottom = 196;
-    const rows = BENCH_ROW * ROW_STEP + 1.5;
-    this.tile = Math.max(40, Math.min((height - top - bottom) / rows, (width - 480) / 7.7));
-    this.centerX = width / 2;
-    const used = rows * this.tile;
-    this.top = top + Math.max(0, (height - top - bottom - used) / 2) + this.tile * 1.1;
+    this.camera.layout(width, height);
+    this.stage.resize();
   }
 
-  private depth(y: number): number {
-    return FAR_SCALE + (1 - FAR_SCALE) * Math.min(1, Math.max(-0.1, y / (ROWS - 1)));
+  private get tile(): number {
+    return this.camera.tile;
   }
 
-  private project({ x, y }: Point): Point {
-    return {
-      x: this.centerX + x * this.tile * this.depth(y),
-      y: this.top + y * this.tile * ROW_STEP,
-    };
+  private depth(row: number): number {
+    return this.camera.depth(row);
+  }
+
+  private project(point: Point): Point {
+    return this.camera.project(point);
   }
 
   /** Tile centre as seen by the viewer, whose own half is always at the bottom. */
@@ -232,7 +226,6 @@ export class Scene {
     this.session.game.tick(delta);
     this.session.poll();
     this.sync();
-    this.makePortrait();
     this.drawGround();
     this.drawUnits(delta);
     this.drawOverlay();
@@ -240,7 +233,7 @@ export class Scene {
 
   /** Makes the actors on screen match the game. */
   private sync(): void {
-    const { game, viewed, me } = this.session;
+    const { game, viewed } = this.session;
     const open = game.phase === "combat" || game.phase === "aftermath";
     const seat = open ? game.matchOf(viewed.id) : null;
     this.side = seat?.side ?? 0;
@@ -252,7 +245,6 @@ export class Scene {
       this.popups = [];
     }
     for (const actor of this.actors.values()) actor.seen = false;
-    for (const id of me.shop) if (id) this.requestPortrait(id);
 
     if (game.phase === "carousel") this.syncCarousel();
     else if (fight) {
@@ -260,8 +252,15 @@ export class Scene {
       if (joined) this.cursor = fight.time < 0.3 ? 0 : fight.cues.length;
       for (const fighter of fight.fighters) this.syncFighter(fight, fighter);
       for (; this.cursor < fight.cues.length; this.cursor++) this.play(fight, fight.cues[this.cursor]);
-    } else viewed.board.forEach((unit, index) => unit && this.syncUnit(unit, { area: "board", index }));
+    } else
+      viewed.board.forEach((unit, index) => {
+        if (!unit) return;
+        this.syncUnit(unit, { area: "board", index });
+        // Ready before the fight, when everyone turns round.
+        this.renderer.model(unit.id, "back");
+      });
     this.fight = fight;
+    this.stage.show(this.session.arena, this.now);
     viewed.bench.forEach((unit, index) => unit && this.syncUnit(unit, { area: "bench", index }));
 
     for (const [key, actor] of this.actors) if (!actor.seen) this.actors.delete(key);
@@ -281,7 +280,8 @@ export class Scene {
         walk: null,
         facing: enemy ? -1 : 1,
         puppets: {},
-        clip: "",
+        view: "battle",
+        turn: null,
         walkingUntil: 0,
         stunnedUntil: 0,
         diedAt: null,
@@ -314,7 +314,7 @@ export class Scene {
     actor.stunnedUntil = 0;
     if (actor.fighterId !== null) {
       actor.facing = 1;
-      actor.clip = "";
+      for (const puppet of Object.values(actor.puppets)) puppet.clip = "";
     }
     actor.fighterId = null;
     actor.bars = null;
@@ -339,7 +339,10 @@ export class Scene {
     actor.items = fighter.items;
     const { hp, maxHp, shield, mana, maxMana } = fighter;
     actor.bars = { hp, maxHp, shield, mana, maxMana };
-    if (fighter.alive && fight.result) this.setClip(actor, "idle");
+    if (fighter.alive && fight.result) {
+      const puppet = this.pose(actor);
+      if (puppet) this.setClip(puppet, "idle");
+    }
     if (actor.walk) {
       const { from, to, start, time } = actor.walk;
       const part = Math.min(1, (this.now - start) / time);
@@ -396,7 +399,7 @@ export class Scene {
       case "hit": {
         if (cue.amount < 1) break;
         const color =
-          cue.type === "heal" ? COLOR.health : cue.type === "arts" ? COLOR.arts : cue.crit ? COLOR.gold : COLOR.text;
+          cue.type === "heal" ? COLOR.heal : cue.type === "arts" ? COLOR.arts : cue.crit ? COLOR.gold : COLOR.text;
         this.popups.push({
           at: { x: actor.at.x + (Math.random() - 0.5) * 0.4, y: actor.at.y },
           lift: 0.75,
@@ -407,15 +410,22 @@ export class Scene {
         });
         break;
       }
-      case "status":
+      case "status": {
         actor.stunnedUntil = this.now + cue.time;
-        this.setClip(actor, "idle");
+        const puppet = this.pose(actor);
+        if (puppet) this.setClip(puppet, "idle");
         break;
-      case "death":
+      }
+      case "death": {
         actor.diedAt = this.now;
         actor.walkingUntil = 0;
-        this.setClip(actor, "die");
+        // Only the front view has a falling clip.
+        actor.view = "battle";
+        actor.turn = null;
+        const puppet = this.puppet(actor, "battle");
+        if (puppet) this.setClip(puppet, "die");
         break;
+      }
     }
   }
 
@@ -426,7 +436,7 @@ export class Scene {
     if (ready) return ready;
     const model = this.renderer.model(actor.sprite, view);
     if (!model) return null;
-    const puppet = { model, ...this.renderer.instance(model) };
+    const puppet: Puppet = { model, ...this.renderer.instance(model), clip: "" };
     const start = (view === "base" && model.clips.move) || model.clips.idle;
     if (start) {
       const entry = puppet.state.setAnimation(0, start, true);
@@ -437,18 +447,40 @@ export class Scene {
     return puppet;
   }
 
-  private setClip(actor: Actor, kind: "idle" | "move" | "die"): void {
-    if (actor.clip === kind) return;
-    const puppet = this.puppet(actor, "battle");
-    if (!puppet) return;
+  /** The side a unit should be showing. */
+  private wantedView(actor: Actor): "battle" | "back" {
+    const fighting = actor.fighterId !== null && !actor.enemy && actor.diedAt === null && !this.fight?.result;
+    return fighting && this.renderer.model(actor.sprite, "back") ? "back" : "battle";
+  }
+
+  /** The puppet that acts now, which is the one being turned to. */
+  private pose(actor: Actor): Puppet | null {
+    return this.puppet(actor, actor.turn?.to ?? actor.view) ?? this.puppet(actor, "battle");
+  }
+
+  /** Moves a turn along. Returns the width of the unit, which closes and opens again. */
+  private turning(actor: Actor): number {
+    const wanted = this.wantedView(actor);
+    if (!actor.turn) {
+      if (wanted === actor.view) return 1;
+      actor.turn = { to: wanted, start: this.now };
+    } else if (actor.turn.to !== wanted) actor.turn = { to: wanted, start: this.now };
+    const part = (this.now - actor.turn.start) / TURN;
+    if (part >= 0.5) actor.view = actor.turn.to;
+    if (part >= 1) actor.turn = null;
+    return part >= 1 ? 1 : Math.max(0.06, Math.abs(Math.cos(part * Math.PI)));
+  }
+
+  private setClip(puppet: Puppet, kind: "idle" | "move" | "die"): void {
+    if (puppet.clip === kind) return;
     const name = puppet.model.clips[kind];
     if (name) puppet.state.setAnimation(0, name, kind !== "die");
-    actor.clip = kind;
+    puppet.clip = kind;
   }
 
   /** Plays an attack so that its hit frame lands when the damage does. */
   private strike(actor: Actor, kind: "attack" | "skill", windup: number): void {
-    const puppet = this.puppet(actor, "battle");
+    const puppet = this.pose(actor);
     const name = puppet?.model.clips[kind];
     if (!puppet || !name) return;
     const info = puppet.model.info.get(name)!;
@@ -458,32 +490,36 @@ export class Scene {
     entry.timeScale = rate;
     entry.trackTime = Math.max(0, hit - windup * rate);
     if (puppet.model.clips.idle) puppet.state.addAnimation(0, puppet.model.clips.idle, true, 0);
-    actor.clip = kind;
+    puppet.clip = kind;
   }
 
   private drawUnits(delta: number): void {
-    if (!this.renderer.begin(this.width, this.height)) return;
+    if (!this.renderer.begin(this.camera.width, this.camera.height)) return;
     const drag = this.session.drag;
     const order = [...this.actors.values()].sort((a, b) => a.at.y - b.at.y);
     for (const actor of order) {
+      const front = this.puppet(actor, "battle");
+      if (!front) continue;
+      const width = this.turning(actor);
+      let shown = this.puppet(actor, actor.view) ?? front;
       const walking = actor.walkingUntil > this.now && actor.diedAt === null;
-      const battle = this.puppet(actor, "battle");
-      if (!battle) continue;
-      let shown = battle;
-      if (walking) {
-        if (battle.model.clips.move) this.setClip(actor, "move");
-        else shown = this.puppet(actor, "base") ?? battle;
-      } else if (actor.clip === "move" || actor.clip === "") this.setClip(actor, "idle");
+      if (walking && actor.option && !front.model.clips.move) shown = this.puppet(actor, "base") ?? front;
+      const steps = walking && shown.model.clips.move;
+      if (steps) this.setClip(shown, "move");
+      else if (shown.clip === "move" || shown.clip === "") this.setClip(shown, "idle");
       const { skeleton, state } = shown;
       if (actor.stunnedUntil <= this.now || actor.diedAt !== null) state.update(delta);
       state.apply(skeleton);
       const held = drag?.kind === "unit" && this.sameSpot(actor.spot, drag.spot);
       const at = held ? { x: drag.x, y: drag.y + this.tile * 0.4 } : this.project(actor.at);
       const scale = this.unitScale(actor);
+      // Fighters have no walk seen from behind, so they cross a tile in one low leap.
+      const leap = actor.walk && !steps
+        ? Math.sin(Math.PI * Math.min(1, (this.now - actor.walk.start) / actor.walk.time)) : 0;
       skeleton.x = at.x;
-      skeleton.y = this.height - at.y;
-      skeleton.scaleX = scale * actor.facing;
-      skeleton.scaleY = scale;
+      skeleton.y = this.camera.height - at.y + leap * this.tile * 0.14;
+      skeleton.scaleX = scale * actor.facing * width * (1 - leap * 0.05);
+      skeleton.scaleY = scale * (1 + leap * 0.06);
       skeleton.color.a = actor.alpha;
       skeleton.updateWorldTransform();
       this.renderer.draw(skeleton);
@@ -507,49 +543,11 @@ export class Scene {
       this.unitScale(actor);
   }
 
-  // ---- Portraits ----------------------------------------------------------
-
-  /** Asks for the portrait of a unit shown in the interface. */
-  requestPortrait(id: string): void {
-    if (!this.session.portraits.has(id) && !this.portraitQueue.includes(id)) this.portraitQueue.push(id);
-  }
-
-  /** Draws one waiting portrait on the unit canvas, before the real frame covers it. */
-  private makePortrait(): void {
-    const ready = this.portraitQueue.findIndex((id) => {
-      if (this.renderer.failed(id)) return false;
-      return this.renderer.model(id, "battle") !== null;
-    });
-    if (ready < 0) return;
-    const [id] = this.portraitQueue.splice(ready, 1);
-    const model = this.renderer.model(id, "battle")!;
-    const pixels = 224;
-    const size = pixels / this.ratio;
-    if (this.renderer.canvas.width < pixels || this.renderer.canvas.height < pixels) return;
-    this.renderer.begin(this.width, this.height);
-    const { skeleton, state } = this.renderer.instance(model);
-    if (model.clips.idle) state.setAnimation(0, model.clips.idle, true);
-    state.update(0.1);
-    state.apply(skeleton);
-    const scale = size / 360;
-    skeleton.x = size / 2;
-    skeleton.y = this.height - size - scale * 60;
-    skeleton.scaleX = skeleton.scaleY = scale;
-    skeleton.updateWorldTransform();
-    this.renderer.draw(skeleton);
-    this.renderer.end();
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = pixels;
-    canvas.getContext("2d")!.drawImage(this.renderer.canvas, 0, 0, pixels, pixels, 0, 0, pixels, pixels);
-    this.session.portraits.set(id, canvas.toDataURL());
-    this.session.notify();
-  }
-
   // ---- Floor --------------------------------------------------------------
 
   private hexPath(context: CanvasRenderingContext2D, at: Point, size: number): void {
     const corners: [number, number][] = [
-      [0, -2 / 3], [0.5, -1 / 3], [0.5, 1 / 3], [0, 2 / 3], [-0.5, 1 / 3], [-0.5, -1 / 3],
+      [-0.5, 1 / 3], [-0.5, -1 / 3], [0, -2 / 3], [0.5, -1 / 3], [0.5, 1 / 3], [0, 2 / 3],
     ];
     context.beginPath();
     corners.forEach(([x, y], index) => {
@@ -561,47 +559,62 @@ export class Scene {
   }
 
   private drawGround(): void {
-    const { ground: context, session } = this;
-    const { game, drag } = session;
+    const { ground: context, session, camera } = this;
+    const { game } = session;
     context.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-    context.clearRect(0, 0, this.width, this.height);
-    this.drawPlatform(context);
+    context.clearRect(0, 0, camera.width, camera.height);
+    this.stage.draw(context, this.ratio, this.now);
     if (game.phase === "carousel") this.drawRing(context);
-    else {
-      const planning = game.phase === "planning";
-      const target = drag ? this.spotAt(drag.x, drag.y) : null;
-      for (let row = 0; row < ROWS; row++)
-        for (let col = 0; col < COLS; col++) {
-          const at = { x: col + (row & 1 ? 0.5 : 0) - (COLS - 0.5) / 2, y: row };
-          const own = row >= HALF_ROWS;
-          this.hexPath(context, at, 0.94);
-          context.fillStyle = own ? COLOR.tileOwn : COLOR.tileFar;
-          context.fill();
-          context.strokeStyle = own ? COLOR.tileOwnLine : COLOR.tileFarLine;
-          context.lineWidth = 1.25;
-          context.stroke();
-          if (!drag || !own || !planning) continue;
-          const over = target?.area === "board" && target.index === (row - HALF_ROWS) * COLS + col;
-          context.fillStyle = over ? COLOR.dropOver : COLOR.drop;
-          context.fill();
-        }
-    }
-    this.drawBench(context);
+    else this.drawTiles(context);
+    this.drawBenchTargets(context);
     for (const actor of this.actors.values()) {
       const at = this.project(actor.at);
       const size = this.tile * this.depth(actor.at.y);
-      context.globalAlpha = actor.alpha * 0.5;
-      context.fillStyle = COLOR.shadow;
+      context.globalAlpha = actor.alpha * 0.55;
+      context.fillStyle = COLOR.ink;
       context.beginPath();
-      context.ellipse(at.x, at.y, size * 0.33, size * 0.12, 0, 0, Math.PI * 2);
+      context.ellipse(at.x, at.y, size * 0.33, size * 0.13, 0, 0, Math.PI * 2);
       context.fill();
-      if (this.isSelected(actor)) {
-        context.globalAlpha = 1;
-        context.strokeStyle = COLOR.accent;
-        context.lineWidth = 2.5;
+      if (actor.fighterId !== null) {
+        context.globalAlpha = actor.alpha * 0.8;
+        context.strokeStyle = actor.enemy ? COLOR.enemy : COLOR.health;
+        context.lineWidth = 1.5;
         context.stroke();
       }
+      if (!this.isSelected(actor)) continue;
+      context.globalAlpha = 1;
+      if (actor.spot?.area === "bench") this.stage.benchSlot(context, actor.spot.index);
+      else this.hexPath(context, actor.at, 0.94);
+      context.strokeStyle = COLOR.act;
+      context.lineWidth = 3;
+      context.stroke();
     }
+    context.globalAlpha = 1;
+  }
+
+  /** Tiles stand out while planning and step back during a fight. */
+  private drawTiles(context: CanvasRenderingContext2D): void {
+    const { drag, game } = this.session;
+    const { light } = this.stage.arena;
+    const planning = game.phase === "planning";
+    const target = drag ? this.spotAt(drag.x, drag.y) : null;
+    for (let row = 0; row < ROWS; row++)
+      for (let col = 0; col < COLS; col++) {
+        const own = row >= HALF_ROWS;
+        this.hexPath(context, { x: col + (row & 1 ? 0.5 : 0) - (COLS - 0.5) / 2, y: row }, 0.93);
+        context.globalAlpha = planning ? (own ? 0.16 : 0.2) : 0.1;
+        context.fillStyle = own ? light : COLOR.ink;
+        context.fill();
+        context.globalAlpha = planning ? (own ? 0.75 : 0.3) : 0.2;
+        context.strokeStyle = light;
+        context.lineWidth = own && planning ? 1.5 : 1;
+        context.stroke();
+        if (!drag || !own || !planning) continue;
+        const over = target?.area === "board" && target.index === (row - HALF_ROWS) * COLS + col;
+        context.globalAlpha = over ? 0.6 : 0.16;
+        context.fillStyle = COLOR.act;
+        context.fill();
+      }
     context.globalAlpha = 1;
   }
 
@@ -613,70 +626,38 @@ export class Scene {
       : actor.fighterId === selection.fighterId;
   }
 
-  private drawPlatform(context: CanvasRenderingContext2D): void {
-    const corners = [
-      { x: -4.25, y: -1 },
-      { x: 4.25, y: -1 },
-      { x: 4.25, y: 7.75 },
-      { x: -4.25, y: 7.75 },
-    ].map((point) => this.project(point));
-    const lip = this.tile * 0.16;
-    context.fillStyle = COLOR.platformEdge;
-    context.beginPath();
-    context.moveTo(corners[3].x, corners[3].y);
-    context.lineTo(corners[2].x, corners[2].y);
-    context.lineTo(corners[2].x - lip * 0.5, corners[2].y + lip);
-    context.lineTo(corners[3].x + lip * 0.5, corners[3].y + lip);
-    context.fill();
-    const fill = context.createLinearGradient(0, corners[0].y, 0, corners[3].y);
-    fill.addColorStop(0, COLOR.platformFar);
-    fill.addColorStop(1, COLOR.platformNear);
-    context.fillStyle = fill;
-    context.beginPath();
-    corners.forEach((point, index) =>
-      index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y),
-    );
-    context.closePath();
-    context.fill();
-  }
-
   private drawRing(context: CanvasRenderingContext2D): void {
-    for (const [radius, color] of [[3.2, COLOR.tileOwn], [2.2, COLOR.platformFar]] as const) {
+    const { light, shade } = this.stage.arena;
+    context.lineWidth = 2;
+    for (const [radius, alpha] of [[3.25, 0.5], [2.15, 0]] as const) {
       context.beginPath();
-      for (let step = 0; step <= 48; step++) {
-        const angle = (step / 48) * Math.PI * 2;
+      for (let step = 0; step <= 64; step++) {
+        const angle = (step / 64) * Math.PI * 2;
         const at = this.project({ x: Math.cos(angle) * radius, y: 3.4 + Math.sin(angle) * radius });
         if (step) context.lineTo(at.x, at.y);
         else context.moveTo(at.x, at.y);
       }
-      context.fillStyle = color;
+      context.globalAlpha = alpha;
+      context.fillStyle = shade;
       context.fill();
-      context.strokeStyle = COLOR.tileOwnLine;
-      context.lineWidth = 1.5;
+      context.globalAlpha = 0.85;
+      context.strokeStyle = light;
       context.stroke();
     }
+    context.globalAlpha = 1;
   }
 
-  private drawBench(context: CanvasRenderingContext2D): void {
+  private drawBenchTargets(context: CanvasRenderingContext2D): void {
     const { drag } = this.session;
-    const target = drag ? this.spotAt(drag.x, drag.y) : null;
+    if (!drag) return;
+    const target = this.spotAt(drag.x, drag.y);
+    context.fillStyle = COLOR.act;
     for (let index = 0; index < BENCH_SIZE; index++) {
-      const at = this.project(this.benchPlace(index));
-      const width = this.tile * BENCH_GAP * 0.92;
-      const height = this.tile * 0.4;
-      context.beginPath();
-      context.roundRect(at.x - width / 2, at.y - height * 0.55, width, height, 4);
-      context.fillStyle = COLOR.bench;
+      this.stage.benchSlot(context, index);
+      context.globalAlpha = target?.area === "bench" && target.index === index ? 0.6 : 0.16;
       context.fill();
-      if (drag) {
-        context.fillStyle =
-          target?.area === "bench" && target.index === index ? COLOR.dropOver : COLOR.drop;
-        context.fill();
-      }
-      context.strokeStyle = COLOR.benchLine;
-      context.lineWidth = 1.25;
-      context.stroke();
     }
+    context.globalAlpha = 1;
   }
 
   // ---- Bars, loot and numbers ---------------------------------------------
@@ -684,7 +665,8 @@ export class Scene {
   private drawOverlay(): void {
     const { overlay: context, session } = this;
     context.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-    context.clearRect(0, 0, this.width, this.height);
+    context.clearRect(0, 0, this.camera.width, this.camera.height);
+    this.stage.drawAir(context, this.now);
     context.textAlign = "center";
     context.textBaseline = "middle";
     const order = [...this.actors.values()].sort((a, b) => a.at.y - b.at.y);
@@ -709,8 +691,8 @@ export class Scene {
     context.beginPath();
     context.arc(at.x, at.y - size * 0.36, size * 0.28, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = COLOR.shadow;
-    context.font = `700 ${size * 0.26}px ${FONT}`;
+    context.fillStyle = COLOR.ink;
+    context.font = `700 ${size * 0.26}px ${this.font}`;
     const name = UNIT_BY_ID.get(actor.sprite)?.name ?? actor.sprite.replace("npc-", "");
     context.fillText(name.slice(0, 2).toUpperCase(), at.x, at.y - size * 0.35);
     context.globalAlpha = 1;
@@ -729,7 +711,7 @@ export class Scene {
       const { hp, maxHp, shield, mana, maxMana } = actor.bars;
       const tall = Math.max(5, size * 0.07);
       const thin = maxMana ? Math.max(3, size * 0.035) : 0;
-      context.fillStyle = COLOR.barBack;
+      context.fillStyle = COLOR.ink;
       context.fillRect(left - 1.5, y - 1.5, width + 3, tall + thin + (thin ? 4 : 3));
       const total = Math.max(maxHp, hp + shield);
       const filled = (hp / total) * width;
@@ -737,7 +719,7 @@ export class Scene {
       context.fillRect(left, y, filled, tall);
       context.fillStyle = COLOR.text;
       context.fillRect(left + filled, y, (shield / total) * width, tall);
-      context.fillStyle = COLOR.barBack;
+      context.fillStyle = COLOR.ink;
       for (let mark = 300; mark < total; mark += 300)
         context.fillRect(left + (mark / total) * width - 0.5, y, 1, tall);
       if (thin) {
@@ -757,7 +739,7 @@ export class Scene {
   private drawStars(context: CanvasRenderingContext2D, x: number, y: number, count: number, size: number): void {
     const radius = size * 0.07;
     context.fillStyle = count === 3 ? COLOR.gold : COLOR.star;
-    context.strokeStyle = COLOR.barBack;
+    context.strokeStyle = COLOR.ink;
     context.lineWidth = 2;
     for (let star = 0; star < count; star++) {
       const at = x + (star - (count - 1) / 2) * radius * 2.2;
@@ -773,63 +755,66 @@ export class Scene {
     }
   }
 
+  /** One material, or both halves of a finished item in a gold rim. */
   private drawItem(context: CanvasRenderingContext2D, x: number, y: number, radius: number, item: Item): void {
-    const [a, b = a] = item.parts.map((id) => component(id).hue);
+    const finished = item.parts.length === 2;
     context.save();
     context.translate(x, y);
-    context.rotate(Math.PI / 4);
-    context.fillStyle = COLOR.barBack;
-    context.fillRect(-radius - 1.5, -radius - 1.5, radius * 2 + 3, radius * 2 + 3);
-    context.fillStyle = a;
-    context.fillRect(-radius, -radius, radius * 2, radius * 2);
-    context.fillStyle = b;
+    context.fillStyle = finished ? COLOR.gold : COLOR.ink;
     context.beginPath();
-    context.moveTo(radius, -radius);
-    context.lineTo(radius, radius);
-    context.lineTo(-radius, radius);
+    context.arc(0, 0, radius + 1.5, 0, Math.PI * 2);
     context.fill();
+    item.parts.forEach((id, index) => {
+      const { image, state } = this.pictures.get(artUrl("item", id));
+      context.save();
+      context.beginPath();
+      if (finished) context.arc(0, 0, radius, Math.PI * (index ? -0.25 : 0.75), Math.PI * (index ? 0.75 : 1.75));
+      else context.arc(0, 0, radius, 0, Math.PI * 2);
+      context.clip();
+      context.fillStyle = component(id).hue;
+      context.fillRect(-radius, -radius, radius * 2, radius * 2);
+      if (state === "ready") context.drawImage(image, -radius, -radius, radius * 2, radius * 2);
+      context.restore();
+    });
     context.restore();
   }
 
+  /** Loot is an originium crystal whose faces catch the light as it turns. */
   private drawOrb(context: CanvasRenderingContext2D, orb: Orb): void {
     const at = this.project(this.place(orb.hex));
-    const radius = this.tile * 0.2;
+    const size = this.tile * 0.2;
     const [light, mid, dark] = ORB_COLOR[orb.tier];
-    const bob = Math.sin(this.now * 2.4 + orb.uid) * radius * 0.16;
-    const y = at.y - radius * 1.15 + bob;
+    const y = at.y - size * 1.5 + Math.sin(this.now * 2.4 + orb.uid) * size * 0.16;
+    const turn = Math.sin(this.now * 0.9 + orb.uid) * 0.32;
     context.save();
-    context.globalAlpha = 0.45;
-    context.fillStyle = COLOR.shadow;
+    context.globalAlpha = 0.5;
+    context.fillStyle = COLOR.ink;
     context.beginPath();
-    context.ellipse(at.x, at.y, radius * 0.8, radius * 0.26, 0, 0, Math.PI * 2);
+    context.ellipse(at.x, at.y, size * 0.8, size * 0.28, 0, 0, Math.PI * 2);
     context.fill();
-    context.globalAlpha = 0.5 + Math.sin(this.now * 3 + orb.uid) * 0.12;
-    const glow = context.createRadialGradient(at.x, y, radius * 0.6, at.x, y, radius * 2);
+    const glow = context.createRadialGradient(at.x, y, size * 0.4, at.x, y, size * 2.3);
     glow.addColorStop(0, mid);
     glow.addColorStop(1, "transparent");
+    context.globalAlpha = 0.45 + Math.sin(this.now * 3 + orb.uid) * 0.1;
     context.fillStyle = glow;
-    context.fillRect(at.x - radius * 2, y - radius * 2, radius * 4, radius * 4);
+    context.fillRect(at.x - size * 2.3, y - size * 2.3, size * 4.6, size * 4.6);
     context.globalAlpha = 1;
-    const body = context.createRadialGradient(
-      at.x - radius * 0.35, y - radius * 0.4, radius * 0.08, at.x, y, radius,
-    );
-    body.addColorStop(0, light);
-    body.addColorStop(0.45, mid);
-    body.addColorStop(1, dark);
-    context.fillStyle = body;
-    context.beginPath();
-    context.arc(at.x, y, radius, 0, Math.PI * 2);
-    context.fill();
-    // Two rings turning inside the sphere.
-    context.strokeStyle = light;
-    context.lineWidth = Math.max(1, radius * 0.07);
-    for (const phase of [0, Math.PI / 2]) {
-      const turn = Math.cos(this.now * 1.3 + phase);
-      context.globalAlpha = 0.35 + 0.35 * Math.abs(turn);
+    context.translate(at.x, y);
+    const face = (color: string, points: [number, number][]) => {
+      context.fillStyle = color;
       context.beginPath();
-      context.ellipse(at.x, y, radius * 0.72, Math.max(0.5, radius * 0.72 * Math.abs(turn)), 0.5, 0, Math.PI * 2);
-      context.stroke();
-    }
+      for (const [px, py] of points) context.lineTo(px * size, py * size);
+      context.closePath();
+      context.fill();
+    };
+    const left = -0.3 + turn;
+    const right = 0.36 + turn;
+    face(mid, [[0, -1.35], [-0.72, -0.45], [-0.72, 0.4], [0, 1.3], [left, 0.55], [left, -0.6]]);
+    face(light, [[0, -1.35], [left, -0.6], [left, 0.55], [0, 1.3], [right, 0.55], [right, -0.6]]);
+    face(dark, [[0, -1.35], [right, -0.6], [right, 0.55], [0, 1.3], [0.72, 0.4], [0.72, -0.45]]);
+    context.strokeStyle = light;
+    context.lineWidth = 1;
+    context.stroke();
     context.restore();
   }
 
@@ -841,9 +826,9 @@ export class Scene {
       const at = this.project(popup.at);
       const y = at.y - this.tile * (popup.lift + age * 0.42);
       context.globalAlpha = age < 0.6 ? 1 : 1 - (age - 0.6) / 0.4;
-      context.font = `700 ${popup.size}px ${FONT}`;
+      context.font = `700 ${popup.size}px ${this.font}`;
       context.lineWidth = 3.5;
-      context.strokeStyle = COLOR.barBack;
+      context.strokeStyle = COLOR.ink;
       context.strokeText(popup.text, at.x, y);
       context.fillStyle = popup.color;
       context.fillText(popup.text, at.x, y);

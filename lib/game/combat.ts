@@ -1,7 +1,8 @@
 // Fixed-step combat. It knows nothing about the screen: everything visible is
 // described by cues, so visuals can change without changing who wins.
 import { COLS, distance, hexIndex, ROWS, stepToward, toArena, type Hex } from "./hex.ts";
-import { itemStats, type Item, type Stats } from "./items.ts";
+import { itemPower, itemStats, type Item, type Stats } from "./items.ts";
+import type { Power } from "./relics.ts";
 import { Rng } from "./rng.ts";
 import { TIME } from "./rules.ts";
 import { npcDef, unitDef, type Role } from "./set.ts";
@@ -13,6 +14,13 @@ const CAST_TIME = 0.9;
 const CAST_POINT = 0.45;
 const CRIT_DAMAGE = 1.4;
 const STUN_TIME = 1.25;
+/** How long relic effects last or take, in seconds. */
+const HURT_TIME = 5;
+const DODGE_TIME = 6;
+const MARK_TIME = 4;
+const LATE_TIME = 8;
+const MAX_DODGE = 0.5;
+const AURA_RANGE = 2;
 
 export type Side = 0 | 1;
 export type Entrant = {
@@ -23,9 +31,13 @@ export type Entrant = {
   star: number;
   tile: number;
   items: Item[];
+  /** Gold its owner holds as the fight starts. */
+  gold?: number;
 };
 
 type DamageKind = "physical" | "arts";
+/** Damage from an item never triggers further item powers. */
+type Via = "attack" | "ability" | "item";
 
 export type Cue =
   | { kind: "move"; id: number; from: Hex; to: Hex; time: number }
@@ -33,6 +45,7 @@ export type Cue =
   | { kind: "cast"; id: number; target: number; windup: number; time: number }
   | { kind: "hit"; source: number; target: number; amount: number; type: DamageKind | "heal"; crit: boolean }
   | { kind: "shield"; target: number; amount: number }
+  | { kind: "avoid"; target: number; how: "dodge" | "block" }
   | { kind: "status"; target: number; status: "stun"; time: number }
   | { kind: "death"; id: number };
 
@@ -59,6 +72,7 @@ export type Fighter = {
   range: number;
   mana: number;
   maxMana: number;
+  manaRegen: number;
   target: number;
   alive: boolean;
   /** Seconds until each of these finishes. */
@@ -71,6 +85,35 @@ export type Fighter = {
   rescue: number;
   tankBonus: number;
   damageDealt: number;
+  defeats: number;
+  /** What its relics do, and the stats they build on. */
+  relics: Power;
+  base: Base;
+  gold: number;
+  /** Seconds left of each relic effect. */
+  hurtFor: number;
+  dodgedFor: number;
+  markedFor: number;
+  mark: number;
+  /** Seconds since its last ability, and how many it has used. */
+  calm: number;
+  casts: number;
+  dodgesLeft: number;
+  blocksLeft: number;
+  crowded: boolean;
+};
+
+/** Stats before bonuses, and the bonuses that are always on. */
+type Base = {
+  attack: number;
+  power: number;
+  speed: number;
+  armor: number;
+  resist: number;
+  attackBonus: number;
+  powerBonus: number;
+  speedBonus: number;
+  armorBonus: number;
 };
 
 type RoleStats = {
@@ -97,25 +140,44 @@ const STAR_HP = [0, 1, 1.8, 3.24];
 const STAR_ATTACK = [0, 1, 1.5, 2.25];
 const STAR_POWER = [0, 1, 1.5, 2.5];
 
-/** Health and attack before traits, also shown in the interface. */
-export function unitStats(defId: string, star: number, items: Item[]) {
+function baseStats(defId: string, star: number, items: Item[]) {
   const def = unitDef(defId);
-  const base = ROLE[def.role];
+  const role = ROLE[def.role];
   const scale = COST_SCALE[def.cost];
   const gear: Stats = { hp: 0, attack: 0, power: 0, speed: 0, armor: 0, resist: 0, crit: 0, mana: 0 };
   for (const item of items)
     for (const [key, value] of Object.entries(itemStats(item)) as [keyof Stats, number][])
       gear[key] += value;
+  const relics = itemPower(items);
+  const atk = relics.atk + relics.growth + (def.range > 2 ? relics.rangedAtk : relics.meleeAtk);
+  const base: Base = {
+    attack: role.attack * scale * STAR_ATTACK[star],
+    power: scale * STAR_POWER[star],
+    speed: role.speed,
+    armor: role.armor + gear.armor,
+    resist: role.resist + gear.resist,
+    attackBonus: gear.attack + atk,
+    powerBonus: gear.power / 100 + atk,
+    speedBonus: gear.speed + relics.growth,
+    armorBonus: relics.armor,
+  };
+  return { def, role, gear, relics, base, scale };
+}
+
+/** Stats before traits and before anything that depends on the fight. */
+export function unitStats(defId: string, star: number, items: Item[]) {
+  const { def, role, gear, relics, base, scale } = baseStats(defId, star, items);
   return {
-    hp: Math.round(base.hp * scale * STAR_HP[star] + gear.hp),
-    attack: base.attack * scale * STAR_ATTACK[star] * (1 + gear.attack),
-    power: ((100 + gear.power) / 100) * scale * STAR_POWER[star],
-    speed: base.speed * (1 + gear.speed),
-    armor: base.armor + gear.armor,
-    resist: base.resist + gear.resist,
+    hp: Math.round((role.hp * scale * STAR_HP[star] + gear.hp) * (1 + relics.hp)),
+    attack: base.attack * (1 + base.attackBonus),
+    power: base.power * (1 + base.powerBonus),
+    speed: base.speed * (1 + base.speedBonus),
+    armor: base.armor * (1 + base.armorBonus),
+    resist: base.resist,
     crit: Math.min(1, 0.25 + gear.crit),
-    mana: Math.min(base.maxMana - 10, base.mana + gear.mana),
-    maxMana: base.maxMana,
+    mana: Math.min(role.maxMana - 10, role.mana + relics.startMana),
+    maxMana: role.maxMana,
+    manaRegen: gear.mana + relics.manaRegen,
     range: def.range,
     role: def.role,
   };
@@ -135,6 +197,9 @@ export class Fight {
   private rng: Rng;
   private order: Fighter[] = [];
   private occupied = new Set<number>();
+  private steps = 0;
+  /** Fighters whose relics reach past themselves. Usually none. */
+  private auras: Fighter[] = [];
 
   constructor(home: Entrant[], away: Entrant[], seed: number, npcScale = 1) {
     this.rng = new Rng(seed);
@@ -142,6 +207,12 @@ export class Fight {
     this.addTeam(away, 1, npcScale);
     // A shuffled but fixed turn order stops either side acting first by default.
     this.order = this.rng.shuffle(this.fighters);
+    this.auras = this.fighters.filter(
+      ({ relics }) => relics.soften || relics.artsTaken || relics.tideSpeed || relics.tideSlow,
+    );
+    this.refreshAll();
+    for (const fighter of this.fighters)
+      if (fighter.relics.shield) this.giveShield(fighter, fighter.maxHp * fighter.relics.shield);
     this.checkEnd();
   }
 
@@ -174,21 +245,42 @@ export class Fight {
         hasted: 0,
         action: null,
         damageDealt: 0,
+        defeats: 0,
+        gold: unit.gold ?? 0,
+        hurtFor: 0,
+        dodgedFor: 0,
+        markedFor: 0,
+        mark: 0,
+        calm: 0,
+        casts: 0,
+        crowded: false,
       };
       if (unit.npc) {
         const def = npcDef(unit.defId);
         const hp = Math.round(def.hp * npcScale);
-        this.fighters.push({
-          ...common,
-          npc: true,
-          role: def.range > 1 ? "marksman" : "fighter",
-          hp,
-          maxHp: hp,
+        const base: Base = {
           attack: def.damage * npcScale,
           power: 1,
           speed: def.attackSpeed,
           armor: def.armor,
           resist: def.resist,
+          attackBonus: 0,
+          powerBonus: 0,
+          speedBonus: 0,
+          armorBonus: 0,
+        };
+        this.fighters.push({
+          ...common,
+          ...base,
+          base,
+          relics: itemPower([]),
+          dodgesLeft: 0,
+          blocksLeft: 0,
+          manaRegen: 0,
+          npc: true,
+          role: def.range > 1 ? "marksman" : "fighter",
+          hp,
+          maxHp: hp,
           crit: 0,
           range: def.range,
           mana: 0,
@@ -199,14 +291,19 @@ export class Fight {
         continue;
       }
       const stats = unitStats(unit.defId, unit.star, unit.items);
+      const { base, relics } = baseStats(unit.defId, unit.star, unit.items);
       const traits = unitDef(unit.defId).traits;
       const isMarksman = marksman > 0 && traits.includes("marksman");
+      if (isMarksman) base.attack *= 1 + [0, 0.1, 0.25, 0.5][marksman];
       this.fighters.push({
         ...common,
         ...stats,
+        base,
+        relics,
+        dodgesLeft: relics.abilityDodges,
+        blocksLeft: relics.blocks,
         npc: false,
         maxHp: stats.hp,
-        attack: stats.attack * (isMarksman ? 1 + [0, 0.1, 0.25, 0.5][marksman] : 1),
         rescue: [0, 0.05, 0.1, 0.15][vanguard] * (traits.includes("vanguard") ? 2 : 1),
         tankBonus: isMarksman ? 0.2 : 0,
       });
@@ -217,6 +314,8 @@ export class Fight {
   step(): void {
     if (this.result) return;
     this.time += STEP;
+    this.steps++;
+    this.refreshAll();
     for (const fighter of this.order) if (fighter.alive) this.act(fighter);
     this.checkEnd();
   }
@@ -236,7 +335,72 @@ export class Fight {
     this.result = { winner, survivors };
   }
 
+  /** Works out every fighter's stats at this moment. */
+  private refreshAll(): void {
+    const attackers = this.fighters.map(() => 0);
+    for (const fighter of this.fighters) if (fighter.alive && fighter.target >= 0) attackers[fighter.target]++;
+    for (const fighter of this.fighters) if (fighter.alive) this.refresh(fighter, attackers[fighter.id]);
+  }
+
+  private refresh(self: Fighter, attackers: number): void {
+    const { base, relics } = self;
+    const health = self.hp / self.maxHp;
+    self.crowded = attackers >= 2;
+    let atk = relics.fever + relics.highAtk * health + relics.buildAtk * Math.min(10, Math.floor(self.calm + 1e-6));
+    let speed = relics.fever + relics.goldSpeed * Math.min(5, Math.floor(self.gold / 10));
+    if (attackers === 1) atk += relics.duelAtk;
+    if (self.crowded) {
+      atk += relics.crowdAtk;
+      speed += relics.crowdSpeed;
+    }
+    if (self.dodgedFor > 0) atk += relics.dodgeAtk;
+    if (self.hurtFor > 0) speed += relics.hurtSpeed;
+    if (relics.lowSpeed) speed += relics.lowSpeed * Math.min(1, (1 - health) / 0.7);
+    if (relics.kinSpeed) speed += relics.kinSpeed * Math.min(4, this.alliesBeside(self));
+    if (this.auras.length) {
+      const ally = (other: Fighter) => other.side === self.side && distance(other.hex, self.hex) <= 1;
+      speed += this.strongest("tideSpeed", ally) - this.strongest("tideSlow", this.reaches(self));
+    }
+    const late = this.time >= LATE_TIME - 1e-6;
+    const guard = self.crowded ? relics.crowdGuard : 0;
+    self.attack = base.attack * (1 + base.attackBonus + atk);
+    self.power = base.power * (1 + base.powerBonus + atk);
+    self.speed = base.speed * Math.max(0.2, 1 + base.speedBonus + speed);
+    self.armor = (base.armor + (late ? relics.lateArmor : 0)) * (1 + base.armorBonus + guard);
+    self.resist = (base.resist + (late ? relics.lateResist : 0)) * (1 + guard);
+  }
+
+  private alliesBeside(self: Fighter): number {
+    return this.fighters.filter(
+      (other) => other !== self && other.alive && other.side === self.side && distance(other.hex, self.hex) <= 1,
+    ).length;
+  }
+
+  /** Whether an enemy's relic reaches this fighter. */
+  private reaches = (self: Fighter) => (other: Fighter) =>
+    other.side !== self.side && distance(other.hex, self.hex) <= AURA_RANGE;
+
+  private strongest(key: "tideSpeed" | "tideSlow" | "soften" | "artsTaken", counts: (other: Fighter) => boolean): number {
+    let best = 0;
+    for (const other of this.auras)
+      if (other.alive && other.relics[key] > best && counts(other)) best = other.relics[key];
+    return best;
+  }
+
+  /** Relic effects that run on time, even while stunned. */
+  private pass(self: Fighter): void {
+    const { relics } = self;
+    self.hurtFor = Math.max(0, self.hurtFor - STEP);
+    self.dodgedFor = Math.max(0, self.dodgedFor - STEP);
+    self.markedFor = Math.max(0, self.markedFor - STEP);
+    self.calm += STEP;
+    self.mana = Math.min(self.maxMana, self.mana + self.manaRegen * STEP);
+    if (relics.feverCost) self.hp = Math.max(Math.min(1, self.hp), self.hp - self.maxHp * relics.feverCost * STEP);
+    if (relics.regen && this.steps % Math.round(1 / STEP) === 0) this.heal(self, self, self.maxHp * relics.regen);
+  }
+
   private act(self: Fighter): void {
+    this.pass(self);
     self.hasted = Math.max(0, self.hasted - STEP);
     self.cooldown = Math.max(0, self.cooldown - STEP);
     if (self.stunned > 0) {
@@ -255,7 +419,12 @@ export class Fight {
       if (!action.done && action.windup <= 1e-6) {
         action.done = true;
         if (action.kind === "attack") this.strike(self, action.target);
-        else this.useAbility(self, action.target);
+        else {
+          this.useAbility(self, action.target);
+          self.calm = 0;
+          if (self.casts++ === 0)
+            self.mana = Math.min(self.maxMana, self.mana + self.maxMana * self.relics.refill);
+        }
       }
       if (action.left > 1e-6 && self.alive) return;
       self.action = null;
@@ -292,6 +461,10 @@ export class Fight {
   private chooseTarget(self: Fighter): Fighter | null {
     const current = this.fighters[self.target];
     if (current?.alive && distance(self.hex, current.hex) <= self.range) return current;
+    return this.nearestEnemy(self);
+  }
+
+  private nearestEnemy(self: Fighter): Fighter | null {
     let best: Fighter | null = null;
     let nearest = Infinity;
     for (const other of this.fighters) {
@@ -308,8 +481,19 @@ export class Fight {
   private strike(self: Fighter, targetId: number): void {
     const target = this.fighters[targetId];
     if (!target.alive) return;
-    self.mana = Math.min(self.maxMana, self.mana + 10);
-    this.damage(self, target, self.attack, "physical", this.rng.chance(self.crit));
+    self.mana = Math.min(self.maxMana, self.mana + 10 + self.relics.attackMana);
+    this.damage(self, target, self.attack, "physical", this.rng.chance(self.crit), "attack");
+    this.fireBolt(self);
+  }
+
+  /** Extra Arts damage to a random enemy in range. */
+  private fireBolt(self: Fighter): void {
+    if (!self.relics.bolt || !self.alive) return;
+    const reachable = this.fighters.filter(
+      (other) => other.alive && other.side !== self.side && distance(self.hex, other.hex) <= self.range,
+    );
+    if (reachable.length)
+      this.damage(self, this.rng.pick(reachable), self.relics.bolt * self.power, "arts", false, "item");
   }
 
   /** One simple stand-in ability per role, until the set defines real ones. */
@@ -324,41 +508,52 @@ export class Fight {
         this.giveShield(self, self.maxHp * 0.22 + 60 * self.power);
         return;
       case "fighter":
-        if (target) this.damage(self, target, self.attack * 2.2, "physical", false);
+        if (target) this.damage(self, target, self.attack * 2.2, "physical", false, "ability");
         this.heal(self, self, 90 * self.power);
+        this.fireBolt(self);
         return;
       case "assassin": {
         const prey = enemies
           .filter((enemy) => distance(self.hex, enemy.hex) <= self.range + 1)
           .sort((a, b) => a.hp - b.hp)[0];
-        if (prey) this.damage(self, prey, self.attack * 3, "physical", true);
+        if (prey) this.damage(self, prey, self.attack * 3, "physical", true, "ability");
         return;
       }
       case "marksman":
-        if (target) this.damage(self, target, self.attack * 3.2, "physical", false);
+        if (target) this.damage(self, target, self.attack * 3.2, "physical", false, "ability");
         return;
       case "caster":
         if (!target) return;
         for (const enemy of enemies)
           if (distance(enemy.hex, target.hex) <= 1)
-            this.damage(self, enemy, (enemy === target ? 230 : 130) * self.power, "arts", false);
+            this.damage(self, enemy, (enemy === target ? 230 : 130) * self.power, "arts", false, "ability");
         return;
       case "healer":
         this.heal(self, weakest, 260 * self.power);
+        this.fireBolt(self);
         return;
       case "support":
         for (const ally of allies) if (distance(self.hex, ally.hex) <= 2) ally.hasted = 4;
         if (target) {
-          this.damage(self, target, 120 * self.power, "arts", false);
-          if (target.alive) this.stun(target, STUN_TIME);
+          const landed = this.damage(self, target, 120 * self.power, "arts", false, "ability");
+          if (landed && target.alive) this.stun(target, STUN_TIME);
         }
     }
   }
 
-  private damage(source: Fighter, target: Fighter, raw: number, type: DamageKind, crit: boolean): void {
-    if (!target.alive) return;
+  /** Returns whether it landed, rather than being dodged or blocked. */
+  private damage(source: Fighter, target: Fighter, raw: number, type: DamageKind, crit: boolean, via: Via): boolean {
+    if (!target.alive) return false;
+    if (via !== "item" && this.avoids(target, via)) return false;
     let amount = raw * (crit ? CRIT_DAMAGE : 1) * (this.overtime ? 2 : 1);
     if (source.tankBonus && target.role === "tank") amount *= 1 + source.tankBonus;
+    if (via !== "item")
+      amount *= 1 + source.relics[type] + source.relics.reach * Math.max(0, distance(source.hex, target.hex) - 1);
+    if (type === "physical" && target.markedFor > 0) amount *= 1 + target.mark;
+    if (this.auras.length) {
+      if (type === "arts") amount *= 1 + this.strongest("artsTaken", this.reaches(target));
+      amount *= 1 - this.strongest("soften", this.reaches(source));
+    }
     const guard = type === "physical" ? target.armor : target.resist;
     const dealt = Math.max(1, (amount * 100) / (100 + guard));
     source.damageDealt += dealt;
@@ -371,6 +566,7 @@ export class Fight {
       target.hp = 0;
       target.alive = false;
       target.action = null;
+      source.defeats++;
       this.occupied.delete(hexIndex(target.hex));
       this.cues.push({ kind: "death", id: target.id });
     } else if (target.rescue && target.hp < target.maxHp / 2) {
@@ -378,10 +574,52 @@ export class Fight {
       target.rescue = 0;
       this.giveShield(target, amountShielded);
     }
+    if (via !== "item") this.afterHit(source, target, dealt, via);
+    return true;
+  }
+
+  private avoids(target: Fighter, via: "attack" | "ability"): boolean {
+    const { relics } = target;
+    let how: "dodge" | "block" | null = null;
+    if (via === "ability" && target.dodgesLeft > 0) {
+      target.dodgesLeft--;
+      how = "dodge";
+    } else if (via === "attack") {
+      const chance = Math.min(MAX_DODGE, relics.dodge + (target.crowded ? relics.crowdDodge : 0));
+      if (chance > 0 && this.rng.chance(chance)) how = "dodge";
+    }
+    if (how) target.dodgedFor = DODGE_TIME;
+    else if (target.blocksLeft > 0) {
+      target.blocksLeft--;
+      how = "block";
+    }
+    if (how) this.cues.push({ kind: "avoid", target: target.id, how });
+    return how !== null;
+  }
+
+  /** Relic powers set off by an attack or ability that landed. */
+  private afterHit(source: Fighter, target: Fighter, dealt: number, via: "attack" | "ability"): void {
+    if (target.alive) {
+      target.hurtFor = HURT_TIME;
+      target.mana = Math.min(target.maxMana, target.mana + target.relics.hurtMana);
+      if (source.relics.physicalTaken) {
+        target.mark = target.markedFor > 0 ? Math.max(target.mark, source.relics.physicalTaken) : source.relics.physicalTaken;
+        target.markedFor = MARK_TIME;
+      }
+    }
+    if (source.relics.leech && source.alive) this.heal(source, source, dealt * source.relics.leech);
+    if (via === "attack" && target.relics.thorns)
+      this.damage(target, source, target.armor * target.relics.thorns, "arts", false, "item");
   }
 
   private heal(source: Fighter, target: Fighter, raw: number): void {
-    const amount = Math.min(target.maxHp - target.hp, raw * (this.overtime ? 0.33 : 1));
+    const mending = 1 + source.relics.mending + (source === target ? 0 : target.relics.mending);
+    const full = raw * mending * (this.overtime ? 0.33 : 1);
+    const amount = Math.min(target.maxHp - target.hp, full);
+    if (target.relics.leech && full > amount) {
+      const nearest = this.nearestEnemy(target);
+      if (nearest) this.damage(target, nearest, full - amount, "arts", false, "item");
+    }
     if (amount < 1) return;
     target.hp += amount;
     this.cues.push({

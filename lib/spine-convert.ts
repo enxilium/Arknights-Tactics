@@ -32,7 +32,8 @@ export function skinToWear<Skin>(data: { defaultSkin: Skin | null; skins: Skin[]
   return data.defaultSkin ?? data.skins[0] ?? null;
 }
 
-export type ClipInfo = { name: string; duration: number; hits: number[] };
+/** `hidden` clips take the unit off screen, leaving room for an effect. */
+export type ClipInfo = { name: string; duration: number; hits: number[]; hidden?: boolean };
 export type ClipSet = {
   idle: string | null;
   move: string | null;
@@ -49,6 +50,19 @@ const first = (names: string[], patterns: RegExp[]): string | null => {
   return null;
 };
 
+/** Whether a unit is off screen halfway through a clip. */
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+export function hidesUnit(spine: any, data: any, name: string, duration: number): boolean {
+  const skeleton = new spine.Skeleton(data);
+  skeleton.setSkin(skinToWear(data));
+  skeleton.setToSetupPose();
+  const state = new spine.AnimationState(new spine.AnimationStateData(data));
+  state.setAnimation(0, name, false).trackTime = duration / 2;
+  state.apply(skeleton);
+  const shown = skeleton.slots.filter((slot: { getAttachment(): unknown }) => slot.getAttachment());
+  return shown.length <= 3;
+}
+
 /** Finds the clips a unit needs. Names vary by operator, so this goes by pattern. */
 export function chooseClips(clips: ClipInfo[]): ClipSet {
   let names = clips.map((clip) => clip.name);
@@ -62,8 +76,9 @@ export function chooseClips(clips: ClipInfo[]): ClipSet {
     first(names, [at("Attack"), at("Attack_Loop"), at("Attack_?1"), at("Attack_A"), at("Attack_1_A"), at("Combat")]) ??
     first(names.filter((name) => hits.has(name) && !/Down|End/.test(name)), [/^Skill/]) ??
     first(names, [at("Skill")]);
+  const hidden = new Set(clips.filter((clip) => clip.hidden).map((clip) => clip.name));
   const skill = first(
-    names.filter((name) => !/Down|Begin|End|Idle|Start|Awake|Sleep|Change|Cambat|Combat/.test(name)),
+    names.filter((name) => !hidden.has(name) && !/Down|Begin|End|Idle|Start|Awake|Sleep|Change|Cambat|Combat/.test(name)),
     [/^(?:2_)?Skill.*3.*(?:Attack|Loop)/, /^(?:2_)?Skill.*3/, /^(?:2_)?Skill.*2/, /^(?:2_)?Skill/],
   );
   return {

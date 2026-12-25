@@ -1,3 +1,4 @@
+import { ArenaTracker, type ArenaId } from "@/lib/arenas";
 import { Game, type Player, type Spot } from "@/lib/game/game";
 
 export type Drag =
@@ -16,9 +17,8 @@ export class Session {
   selection: Selection | null = null;
   drag: Drag | null = null;
   hoveredUnit: Spot | null = null;
-  /** Unit portraits made from the sprites, by set id. */
-  portraits = new Map<string, string>();
-  spritesMissing = false;
+  artMissing = false;
+  private arenas: ArenaTracker;
   problem: string | null = null;
   private listeners = new Set<() => void>();
   private revision = 0;
@@ -26,6 +26,7 @@ export class Session {
 
   constructor(seed?: number) {
     this.game = new Game(seed);
+    this.arenas = new ArenaTracker(this.game.players.length);
   }
 
   get me(): Player {
@@ -38,6 +39,18 @@ export class Session {
 
   get atHome(): boolean {
     return this.viewing === 0;
+  }
+
+  arenaOf(playerId: number): ArenaId {
+    return this.arenas.ids[playerId];
+  }
+
+  /** Where the viewed player is right now. Fights happen at the home side. */
+  get arena(): ArenaId {
+    const { game, viewing } = this;
+    if (game.phase === "carousel") return "kazimierz";
+    const fighting = game.phase === "combat" || game.phase === "aftermath";
+    return this.arenaOf((fighting ? game.matchOf(viewing)?.match.home : null) ?? viewing);
   }
 
   subscribe = (listener: () => void) => {
@@ -57,6 +70,8 @@ export class Session {
   /** Redraws the interface when the match changed or the clock moved visibly. */
   poll(): void {
     const { game } = this;
+    const boards = game.players.map(({ board }) => board.flatMap((unit) => (unit ? [unit.id] : [])));
+    if (this.arenas.update(boards, game.boardOpen, performance.now() / 1000)) this.seen = "";
     // While a fight is open in the inspector its numbers change constantly.
     const rate = this.selection && game.phase === "combat" ? 8 : 4;
     const now = `${game.version}:${game.phase}:${Math.ceil(game.timeLeft * rate)}`;

@@ -1,7 +1,7 @@
 import { playBotAction } from "./bot.ts";
 import { Fight, STEP, type Entrant, type Side } from "./combat.ts";
 import { BOARD_SIZE, COLS, type Hex } from "./hex.ts";
-import { COMPONENTS, isFinished, type Item } from "./items.ts";
+import { COMPONENTS, isFinished, itemPower, MAX_DEFEATS, relicOf, type Item } from "./items.ts";
 import { Pool } from "./pool.ts";
 import { Rng } from "./rng.ts";
 import { npcRound, npcScale, npcTeam, type LootKind } from "./rounds.ts";
@@ -445,6 +445,7 @@ export class Game {
               star: unit.star,
               tile,
               items: unit.items.map((item) => ({ ...item })),
+              gold: player.gold,
             },
           ]
         : [],
@@ -502,7 +503,11 @@ export class Game {
       const away = match.away === null ? null : this.players[match.away];
       const opponent = away?.name ?? npcRound(this.stage, this.round).title;
       this.settle(home, 0, winner, survivors[1], opponent, away !== null);
-      if (away && !match.ghost) this.settle(away, 1, winner, survivors[0], home.name, true);
+      this.reward(home, match.fight, 0);
+      if (away && !match.ghost) {
+        this.settle(away, 1, winner, survivors[0], home.name, true);
+        this.reward(away, match.fight, 1);
+      }
     }
     const fallen = this.players
       .filter((player) => player.alive && player.health <= 0)
@@ -537,6 +542,20 @@ export class Game {
       opponent,
       damage,
     });
+  }
+
+  /** Pays out relics that earn something for each enemy defeated. */
+  private reward(player: Player, fight: Fight, side: Side): void {
+    const owned = [...player.items, ...[...player.board, ...player.bench].flatMap((unit) => unit?.items ?? [])];
+    for (const fighter of fight.fighters) {
+      if (fighter.side !== side || !fighter.defeats) continue;
+      player.gold += itemPower(fighter.items).bounty * Math.min(R.MAX_BOUNTIES, fighter.defeats);
+      for (const worn of fighter.items) {
+        if (!relicOf(worn)?.power.growth) continue;
+        const item = owned.find((entry) => entry.uid === worn.uid);
+        if (item) item.defeats = Math.min(MAX_DEFEATS, (item.defeats ?? 0) + fighter.defeats);
+      }
+    }
   }
 
   private eliminate(player: Player): void {

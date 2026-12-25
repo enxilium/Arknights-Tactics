@@ -1,4 +1,6 @@
 import type { CSSProperties, PointerEvent } from "react";
+import { ARENAS } from "@/lib/arenas";
+import { artUrl, CLASS_BY_ROLE, traitIcon } from "@/lib/art";
 import { unitStats } from "@/lib/game/combat";
 import type { Game, Player } from "@/lib/game/game";
 import { component, isFinished, itemName, itemStats, type Item, type Stats } from "@/lib/game/items";
@@ -6,10 +8,24 @@ import { npcRound } from "@/lib/game/rounds";
 import * as R from "@/lib/game/rules";
 import { npcDef, TRAIT_BY_ID, unitDef, type Cost, type Role } from "@/lib/game/set";
 import { countTraits } from "@/lib/game/traits";
-import { COST_COLOR } from "./palette";
+import { COLOR, COST_COLOR } from "./palette";
 import type { Session } from "./session";
 
 const tint = (color: string) => ({ "--tint": color }) as CSSProperties;
+
+/** A one-colour symbol that takes the colour of the text around it. */
+function Mark({ url }: { url: string }) {
+  return <span className="mark" aria-hidden="true" style={{ "--icon": `url("${url}")` } as CSSProperties} />;
+}
+
+/** A picture that leaves its frame empty when it was never downloaded. */
+function Picture({ url, className }: { url: string; className: string }) {
+  return <span className={className} aria-hidden="true" style={{ backgroundImage: `url("${url}")` }} />;
+}
+
+function Money({ amount }: { amount: number }) {
+  return <b className="money">{amount}</b>;
+}
 
 const ABILITY: Record<Role, string> = {
   tank: "Gains a shield.",
@@ -52,19 +68,20 @@ export function Hud({
             onPointerMove={onItemMove}
             onPointerUp={onItemUp}
           >
-            <Gem item={item} />
+            <ItemIcon item={item} />
           </button>
         ))}
       </div>
       <Players session={session} />
       <Inspector session={session} />
+      <Opening session={session} />
       <Outcome session={session} />
       {session.me.alive ? <Shop session={session} /> : null}
       <Ending session={session} onRestart={onRestart} />
       {session.problem ? <p className="notice" role="alert">{session.problem}</p> : null}
-      {session.spritesMissing ? (
+      {session.artMissing ? (
         <p className="notice" role="alert">
-          Unit sprites are not downloaded. Run <code>npm run assets</code>, then reload.
+          Some artwork is not downloaded. Run <code>npm run assets</code>, then reload.
         </p>
       ) : null}
     </>
@@ -74,9 +91,9 @@ export function Hud({
 // ---- Top -------------------------------------------------------------------
 
 const ROUND_ICON: Record<R.RoundKind, string> = {
-  pvp: "M3 3l10 10M13 3L3 13M2 10l4 4M14 10l-4 4",
-  npc: "M3 7a5 5 0 0110 0v3l-2 1v2H5v-2l-2-1zM6 8h.01M10 8h.01",
-  carousel: "M13 8a5 5 0 11-1.5-3.5M13 2v3h-3",
+  pvp: "M3 2l8 9 2-2M13 2L5 11 3 9M10 12l2 2M6 12l-2 2",
+  npc: "M8 1l5 5-2 8H5L3 6zM6 7l1.5 1.5M10 7L8.5 8.5",
+  carousel: "M8 2l5.5 3v6L8 14l-5.5-3V5zM8 2v12M2.5 5L8 8l5.5-3",
 };
 
 function clock(game: Game): { label: string; left: number; total: number } {
@@ -130,7 +147,8 @@ function Debug({ session }: { session: Session }) {
   const { game } = session;
   const over = game.phase === "over";
   return (
-    <section className="debug" aria-label="Debug">
+    <details className="debug">
+      <summary>Debug</summary>
       <button disabled={over} onClick={() => session.debug((match) => match.skipStage())}>Next stage</button>
       <button disabled={over} onClick={() => session.debug((match) => match.skipRound())}>Next round</button>
       <button disabled={over} onClick={() => session.debug((match) => match.skipPhase())}>Next phase</button>
@@ -141,7 +159,7 @@ function Debug({ session }: { session: Session }) {
       >
         No damage
       </button>
-    </section>
+    </details>
   );
 }
 
@@ -153,8 +171,9 @@ function Traits({ player }: { player: Player }) {
     <ul className="traits" aria-label="Traits">
       {traits.map(({ def, count, tier }) => (
         <li key={def.id} data-tier={Math.min(tier, 4)} tabIndex={0}>
+          <span className="badge"><Mark url={traitIcon(def.id)} /></span>
           <b>{count}</b>
-          <span>
+          <span className="trait">
             {def.name}
             {def.tiers.length ? (
               <small>
@@ -198,11 +217,13 @@ function Players({ session }: { session: Session }) {
             data-rival={rivals.has(player.id) || undefined}
             data-out={!player.alive || undefined}
             aria-pressed={session.viewing === player.id}
-            aria-label={`View ${player.name}, ${player.health} health`}
+            aria-label={`View ${player.name}, ${player.health} health, level ${player.level}, ${ARENAS[session.arenaOf(player.id)].name}`}
             onClick={() => session.view(player.id)}
           >
-            <span className="who">{player.name}</span>
+            <Picture className="face" url={artUrl("player", player.id)} />
             <span className="level">{player.alive ? player.level : ordinal(player.place ?? 8)}</span>
+            <span className="who">{player.name}</span>
+            <Mark url={artUrl("emblem", session.arenaOf(player.id))} />
             <b>{player.health}</b>
             <i style={{ transform: `scaleX(${player.health / R.START_HEALTH})` }} />
           </button>
@@ -265,13 +286,22 @@ function Details({
   ];
   if (def) rows.splice(2, 0, ["Power", String(Math.round(stats.power * 100))]);
   return (
-    <aside className="details" style={tint(def ? COST_COLOR[def.cost] : "#f0604d")} aria-label="Selected unit">
+    <aside className="details" style={tint(def ? COST_COLOR[def.cost] : COLOR.enemy)} aria-label="Selected unit">
       <header>
-        <h2>{def?.name ?? npcDef(id).name}</h2>
-        {def ? <span className="stars" aria-label={`${star} star`}>{"★".repeat(star)}</span> : null}
+        <Picture className="figure" url={artUrl(def ? "portrait" : "npc", id)} />
+        <div>
+          {def ? <Stars count={star} /> : null}
+          <h2>{def?.name ?? npcDef(id).name}</h2>
+        </div>
         <button aria-label="Close" onClick={() => session.select(null)}>×</button>
       </header>
-      {def ? <p className="tags">{def.traits.map((trait) => TRAIT_BY_ID.get(trait)!.name).join(" · ")}</p> : null}
+      {def ? (
+        <ul className="tags">
+          {def.traits.map((trait) => (
+            <li key={trait}><Mark url={traitIcon(trait)} />{TRAIT_BY_ID.get(trait)!.name}</li>
+          ))}
+        </ul>
+      ) : null}
       <Meter kind="health" value={stats.hp} max={stats.maxHp} label="Health" />
       {stats.maxMana ? <Meter kind="mana" value={stats.mana} max={stats.maxMana} label="Mana" /> : null}
       {def ? <p className="ability">{ABILITY[def.role]}</p> : null}
@@ -283,7 +313,7 @@ function Details({
       {items.length ? (
         <ul className="held">
           {items.map((item) => (
-            <li key={item.uid}><Gem item={item} /><span>{describe(item)}</span></li>
+            <li key={item.uid}><ItemIcon item={item} /><span>{describe(item)}</span></li>
           ))}
         </ul>
       ) : null}
@@ -302,9 +332,23 @@ function Meter({ kind, value, max, label }: { kind: string; value: number; max: 
   );
 }
 
-function Gem({ item }: { item: Item }) {
-  const [a, b = a] = item.parts.map((id) => component(id).hue);
-  return <span className="gem" data-full={isFinished(item) || undefined} style={{ "--a": a, "--b": b } as CSSProperties} />;
+function Stars({ count }: { count: number }) {
+  return (
+    <span className="stars" data-count={count} role="img" aria-label={`${count} star`}>
+      {Array.from({ length: count }, (_, index) => <i key={index} />)}
+    </span>
+  );
+}
+
+/** One material, or both halves of a finished item. */
+function ItemIcon({ item }: { item: Item }) {
+  return (
+    <span className="material" data-full={isFinished(item) || undefined} aria-hidden="true">
+      {item.parts.map((id, index) => (
+        <i key={index} style={{ backgroundColor: component(id).hue, backgroundImage: `url("${artUrl("item", id)}")` }} />
+      ))}
+    </span>
+  );
 }
 
 const STAT_TEXT: Record<keyof Stats, (value: number) => string> = {
@@ -326,13 +370,28 @@ function describe(item: Item): string {
 
 // ---- Results -----------------------------------------------------------------
 
+/** Sweeps across the board as a fight begins. */
+function Opening({ session }: { session: Session }) {
+  const { game, viewed } = session;
+  const seat = game.phase === "combat" ? game.matchOf(viewed.id) : null;
+  if (!seat) return null;
+  const { match, side } = seat;
+  const rival = side === 1 ? match.home : match.away;
+  return (
+    <div key={`${game.stage}-${game.round}`} className="band" data-kind="opening" aria-hidden="true">
+      <strong>Operation start</strong>
+      <span>{rival === null ? npcRound(game.stage, game.round).title : `vs ${game.players[rival].name}`}</span>
+    </div>
+  );
+}
+
 function Outcome({ session }: { session: Session }) {
   const { game, viewed } = session;
   const last = viewed.record.at(-1);
   if (game.phase !== "aftermath" || !last || last.stage !== game.stage || last.round !== game.round) return null;
   return (
-    <div className="outcome" data-result={last.outcome} role="status">
-      <strong>{{ win: "Victory", loss: "Defeat", draw: "Draw" }[last.outcome]}</strong>
+    <div className="band" data-kind={last.outcome} role="status">
+      <strong>{{ win: "Mission accomplished", loss: "Mission failed", draw: "Stalemate" }[last.outcome]}</strong>
       <span>{last.opponent}{last.damage ? <b>−{last.damage}</b> : null}</span>
     </div>
   );
@@ -359,6 +418,7 @@ function Ending({ session, onRestart }: { session: Session; onRestart: () => voi
         {standings.map((player) => (
           <li key={player.id} data-me={player.id === 0 || undefined}>
             <b>{player.place}</b>
+            <Picture className="face" url={artUrl("player", player.id)} />
             <span>{player.name}</span>
             <small>Level {player.level}</small>
           </li>
@@ -388,10 +448,10 @@ function Shop({ session }: { session: Session }) {
           <i><b style={{ transform: `scaleX(${maxed ? 1 : me.xp / need})` }} /></i>
         </div>
         <button className="buy-xp" disabled={maxed || me.gold < R.XP_COST} onClick={() => session.act((match, player) => match.buyXp(player))}>
-          <kbd>F</kbd><span>Buy XP</span><b>{R.XP_COST}</b>
+          <kbd>F</kbd><span>Buy XP</span><Money amount={R.XP_COST} />
         </button>
         <button className="reroll" disabled={me.gold < R.REROLL_COST} onClick={() => session.act((match, player) => match.reroll(player))}>
-          <kbd>D</kbd><span>Reroll</span><b>{R.REROLL_COST}</b>
+          <kbd>D</kbd><span>Reroll</span><Money amount={R.REROLL_COST} />
         </button>
       </div>
       <div className="market">
@@ -401,7 +461,7 @@ function Shop({ session }: { session: Session }) {
               <li key={index} style={tint(COST_COLOR[(index + 1) as Cost])}>{chance}%</li>
             ))}
           </ul>
-          <strong className="gold" aria-label={`${me.gold} gold`}>{me.gold}</strong>
+          <strong className="gold" aria-label={`${me.gold} gold`}><Money amount={me.gold} /></strong>
           <span className="income">
             {R.interest(me.gold) ? `+${R.interest(me.gold)} interest` : ""}
             {Math.abs(me.streak) > 1 ? (
@@ -419,7 +479,6 @@ function Shop({ session }: { session: Session }) {
             const copies = owned.reduce(
               (sum, unit) => sum + (unit?.id === id && unit.star < 3 ? R.copiesForStar(unit.star) : 0), 0,
             );
-            const portrait = session.portraits.get(id);
             return (
               <button
                 key={slot}
@@ -430,19 +489,32 @@ function Shop({ session }: { session: Session }) {
                 aria-label={`Buy ${def.name} for ${def.cost} gold`}
                 onClick={() => session.act((match, player) => match.buy(player, slot))}
               >
-                <span className="art" style={portrait ? { backgroundImage: `url(${portrait})` } : undefined} />
-                <span className="card-traits">
-                  {def.traits.map((trait) => <small key={trait}>{TRAIT_BY_ID.get(trait)!.name}</small>)}
+                <Picture className="art" url={artUrl("portrait", id)} />
+                <span className="class"><Mark url={artUrl("class", CLASS_BY_ROLE[def.role])} /></span>
+                <Money amount={def.cost} />
+                {copies ? (
+                  <span className="copies" aria-label={`${copies} owned`}>
+                    {copies % 3 === 2 ? <Stars count={copies >= 8 ? 3 : 2} /> : `${copies} owned`}
+                  </span>
+                ) : null}
+                <span className="card-name">
+                  {def.name}
+                  <small>
+                    {def.traits.map((trait) => (
+                      <span key={trait}><Mark url={traitIcon(trait)} />{TRAIT_BY_ID.get(trait)!.name}</span>
+                    ))}
+                  </small>
                 </span>
-                {copies ? <span className="copies" aria-label={`${copies} owned`}>{copies % 3 === 2 ? "★" : `×${copies}`}</span> : null}
-                <span className="card-name">{def.name}<b>{def.cost}</b></span>
               </button>
             );
           })}
         </div>
       </div>
       {dragged ? (
-        <div className="sell">Sell {unitDef(dragged.id).name} for {R.sellValue(unitDef(dragged.id).cost, dragged.star)}</div>
+        <div className="sell">
+          Sell {unitDef(dragged.id).name}
+          <Money amount={R.sellValue(unitDef(dragged.id).cost, dragged.star)} />
+        </div>
       ) : null}
     </section>
   );
