@@ -7,10 +7,25 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
+    "server": "wrangler dev --config server/wrangler.jsonc",
+    "server:fast": "wrangler dev --config server/wrangler.jsonc --port 8788 --var SPEED:30",
+    "site": "node scripts/build-site.ts",
+    "site:preview": "wrangler pages dev --cwd server/site --port 8789 --service MATCH=tactics-match",
+    "deploy": "npm run site && wrangler deploy --config server/wrangler.jsonc && wrangler pages deploy --cwd server/site --branch main --commit-dirty=true",
+    "play:online": "node scripts/play-online.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "assets": "node scripts/fetch-set.ts",
-    "test": "node --test tests/*.test.ts"
+    "effects": "node scripts/import-effects.ts",
+    "effects:unreleased": "node scripts/fetch-unreleased.ts",
+    "balance": "node scripts/balance-items.ts",
+    "balance:units": "node scripts/balance-units.ts",
+    "balance:costs": "node scripts/balance-costs.ts",
+    "balance:heroes": "node scripts/balance-heroes.ts",
+    "balance:roles": "node scripts/balance-roles.ts",
+    "balance:traits": "node scripts/balance-traits.ts",
+    "balance:augments": "node scripts/balance-augments.ts",
+    "test": "node --import ./tests/frozen-set.mjs --test tests/*.test.ts"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -23,7 +38,8 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.177.0"
   },
   "engines": {
     "node": ">=22.18.0"

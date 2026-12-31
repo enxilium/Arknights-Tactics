@@ -59,7 +59,7 @@ These are placeholders, each a one-line change in `lib/game/set.ts`.
 - **Jie and Jun** have no combat sprites, so Zuo Le and Leizi stand in, at the owner's request.
 - **The first trait block** (Dethroning to Shattering) has no name in the document. It is attached to Ursus. Kazdel has no effect text.
 - **Trait effects.** Marksman and Vanguard are fully specified, so they work in combat. Every other trait counts and lights up, but does nothing until it has numbers.
-- **Abilities** are not in the document. Each role has one simple stand-in ability so mana and casting can be tested.
+- **Abilities** are not in the document. Each role has one simple stand-in ability so SP and casting can be tested.
 - **Kazimierz and Siracusa** have no units and are left out.
 
 ## Not included

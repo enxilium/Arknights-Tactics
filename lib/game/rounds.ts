@@ -1,6 +1,6 @@
 import type { Entrant } from "./combat.ts";
 
-export type LootKind = "gold" | "unit" | "component";
+export type LootKind = "gold" | "unit" | "component" | "core";
 
 type NpcRound = {
   title: string;
@@ -34,7 +34,7 @@ const ROUNDS: Record<string, NpcRound> = {
   "4-7": {
     title: "Siege team",
     lineup: [["crusher", 2], ["crusher", 4], ["senior-caster", 16], ["senior-caster", 18]],
-    loot: ["component", "component", "unit", "gold"],
+    loot: ["component", "component", "unit", "gold", "core"],
   },
   "5-7": {
     title: "Mudrock Colossus",
@@ -50,7 +50,7 @@ const ROUNDS: Record<string, NpcRound> = {
       ["sarkaz-caster", 16],
       ["sarkaz-caster", 18],
     ],
-    loot: ["component", "component", "unit", "gold"],
+    loot: ["component", "component", "unit", "gold", "core"],
   },
   "7-7": {
     title: "Winter's Scar",

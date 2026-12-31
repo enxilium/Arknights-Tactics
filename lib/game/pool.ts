@@ -1,8 +1,8 @@
 import { POOL_SIZE, SHOP_ODDS } from "./rules.ts";
 import type { Rng } from "./rng.ts";
-import { UNITS, unitDef, type Cost } from "./set.ts";
+import { baseOf, UNITS, unitDef, type Cost } from "./set.ts";
 
-/** The one stock of units that all eight players draw from. */
+/** The one stock of units that all eight players draw from. A form counts as the unit it belongs to. */
 export class Pool {
   private stock = new Map<string, number>();
 
@@ -11,7 +11,7 @@ export class Pool {
   }
 
   left(id: string): number {
-    return this.stock.get(id) ?? 0;
+    return Math.max(0, this.stock.get(baseOf(id)) ?? 0);
   }
 
   total(): number {
@@ -20,15 +20,20 @@ export class Pool {
 
   take(id: string, count = 1): boolean {
     if (this.left(id) < count) return false;
-    this.stock.set(id, this.left(id) - count);
+    this.stock.set(baseOf(id), this.left(id) - count);
     return true;
   }
 
   give(id: string, count = 1): void {
-    const limit = POOL_SIZE[unitDef(id).cost];
-    if (this.left(id) + count > limit)
-      throw new Error(`Too many copies of ${id} were returned to the pool`);
-    this.stock.set(id, this.left(id) + count);
+    const limit = POOL_SIZE[unitDef(baseOf(id)).cost];
+    const stock = (this.stock.get(baseOf(id)) ?? 0) + count;
+    if (stock > limit) throw new Error(`Too many copies of ${id} were returned to the pool`);
+    this.stock.set(baseOf(id), stock);
+  }
+
+  /** Debug: takes copies even when too few are left. None are drawn until the debt is returned. */
+  lend(id: string, count: number): void {
+    this.stock.set(baseOf(id), (this.stock.get(baseOf(id)) ?? 0) - count);
   }
 
   /** Takes one random unit of a cost. Plentiful units are likelier. */

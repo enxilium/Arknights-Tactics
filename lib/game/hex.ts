@@ -24,6 +24,11 @@ export function toArena(boardIndex: number, side: 0 | 1): Hex {
     : { col: COLS - 1 - col, row: HALF_ROWS - 1 - row };
 }
 
+/** Tiles past the player's own 28 are the enemy's half, each counted as the enemy does. */
+export const farHalf = (tile: number): boolean => tile >= BOARD_SIZE;
+/** Where a tile of either half is in the arena, for the player of a side. */
+export const arenaAt = (tile: number, side: 0 | 1): Hex => (farHalf(tile) ? toArena(tile - BOARD_SIZE, side ? 0 : 1) : toArena(tile, side));
+
 export function distance(a: Hex, b: Hex): number {
   const aq = a.col - (a.row - (a.row & 1)) / 2;
   const bq = b.col - (b.row - (b.row & 1)) / 2;
@@ -31,6 +36,13 @@ export function distance(a: Hex, b: Hex): number {
   const dr = a.row - b.row;
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 }
+
+/** A place on the board in tiles, where one row is as far from the next as it looks. */
+export type Place = { x: number; y: number };
+export const ROW_GAP = Math.sqrt(3) / 2;
+export const placeOf = ({ col, row }: Hex): Place => ({ x: col + (row & 1) / 2, y: row * ROW_GAP });
+/** The left and right edges of the board, just past the outermost tiles. */
+export const EDGES = { left: -0.6, right: COLS + 0.1 };
 
 const NEIGHBOURS: number[][] = Array.from({ length: COLS * ROWS }, (_, index) => {
   const { col, row } = hexAt(index);
@@ -46,6 +58,9 @@ const NEIGHBOURS: number[][] = Array.from({ length: COLS * ROWS }, (_, index) =>
     .filter((hex) => hex.col >= 0 && hex.col < COLS && hex.row >= 0 && hex.row < ROWS)
     .map(hexIndex);
 });
+
+/** The tiles that touch this one. */
+export const neighbours = (hex: Hex): Hex[] => NEIGHBOURS[hexIndex(hex)].map(hexAt);
 
 /**
  * First step of the shortest open path that brings `from` within `range` of

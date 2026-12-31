@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module look preview</title>
+<meta name="claude:search" content="A look preview for a three-tier module item system in an auto battler. Pick any three components to see the gold module they fuse into. Lists all 36 purple and 14 gold modules with recipes, abilities and holographic icons, filtered by component, and shows the tiles at in-game sizes.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Roboto+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ground:#101319;--raise:#1a1f28;--line:#313947;--ink:#f2f5f9;--soft:#aeb9c8;--m1:#4dbdff;--m2:#cb7bff;--m3:#ffc845;--sheet:#f3f3f2;--night:#1c1c1c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.45 "Roboto Condensed","Arial Narrow",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:40px}h2{font-size:28px}h3{font-size:16px;line-height:1.2}
+p{margin:0}
+.in{max-width:1120px;margin:0 auto;padding:0 24px}
+header.in{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding-top:32px;padding-bottom:24px}
+.seg{display:flex;border:1px solid var(--line)}
+.seg button{font:500 16px/1 "Roboto Condensed",sans-serif;color:var(--soft);background:none;border:0;min-height:44px;padding:0 16px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#101319}
+button:focus-visible{outline:2px solid var(--m1);outline-offset:2px}
+canvas{display:block;flex:none}
+section{padding:32px 0;border-top:1px solid var(--line)}
+section>.in{display:grid;gap:24px}
+.one{color:var(--m1)}.two{color:var(--m2)}.three{color:var(--m3)}
+.tree{background:var(--raise)}
+.made{display:flex;gap:24px;align-items:center}
+.made div{display:grid;gap:8px;max-width:264px}
+.made h2{color:var(--m3)}
+.made li{margin-bottom:4px}
+ul{margin:0;padding-left:16px}
+li::marker{color:var(--m3)}
+.ones{display:grid;grid-template-columns:repeat(8,1fr);gap:16px}
+.ones div{display:grid;gap:8px;justify-items:start}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:32px 24px}
+.mod{display:flex;gap:16px}
+.mod>div{display:grid;gap:8px;align-content:start}
+.mod p{color:var(--soft);line-height:1.35}
+.rec{display:flex;gap:4px;align-items:center}
+.size{display:grid;grid-template-columns:auto 1fr auto;gap:48px;align-items:start}
+.rail{display:grid;gap:4px}
+.field{display:grid;gap:32px;justify-items:center;align-content:center;align-self:stretch;background:#4a5a4c;padding:24px}
+.units{display:flex;gap:48px;flex-wrap:wrap;justify-content:center}
+.bar{width:84px;display:grid;gap:2px}
+.bar i{display:block;height:8px;background:linear-gradient(#8fd0ff,#3b93e6);border:1px solid #0d0f12}
+.bar i+i{height:5px;background:linear-gradient(#d2f26b,#93c62c)}
+.bar span{display:flex;justify-content:flex-start}
+.card{width:296px;background:var(--sheet);color:var(--night);padding:16px;display:grid;gap:12px}
+.card header{display:flex;gap:12px;align-items:center}
+.card h3{font-size:20px}
+.card b{font-weight:600}
+.card .st{display:flex;flex-wrap:wrap;gap:4px 12px;color:#0b6a9c;font-weight:500}
+.card .rec{border-top:1px solid #0000002e;padding-top:12px}
+#pick{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+#pick button{display:grid;gap:8px;justify-items:center;padding:12px 4px;background:none;border:1px solid transparent;color:var(--soft);font:500 14px/1.2 "Roboto Condensed",sans-serif;cursor:pointer}
+#pick button[aria-pressed=true]{border-color:var(--m1);background:#4dbdff1f;color:var(--ink)}
+#made ul{font-size:20px;line-height:1.35}#made li:last-child{color:var(--m3)}#made div{max-width:440px}
+.fuse{display:grid;grid-template-columns:auto 1fr;gap:64px;align-items:center;min-height:208px}
+#paths{display:grid;gap:16px}.path{display:flex;align-items:center;gap:12px}.path b{color:var(--soft);font-weight:500}
+.wait{color:var(--soft);font-size:20px}
+.stick{padding:12px 0;position:sticky;top:0;z-index:2;background:var(--ground)}
+.stick .seg{overflow-x:auto;justify-self:start;max-width:100%}.stick button{flex:none}
+.mod em{font-style:normal;font-size:14px;line-height:1.2;color:var(--soft)}
+.mod ul{line-height:1.35}.mod li+li{margin-top:4px}.mod li:last-child{color:var(--m3)}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.ones{grid-template-columns:repeat(4,1fr)}.made{flex-direction:column;align-items:flex-start}.size{grid-template-columns:auto 1fr;gap:24px}.card{grid-column:1/-1;width:100%}}
+@media(max-width:600px){.in{padding:0 16px}h1{font-size:32px}.grid{grid-template-columns:1fr}#pick{grid-template-columns:repeat(4,1fr)}.fuse{grid-template-columns:1fr;gap:24px}#finish{width:100%}#finish button{flex:1;padding:0 8px}}
+</style></head><body>
+<header class="in"><h1>Modules</h1>
+<div class="seg" id="finish" role="group" aria-label="Strength of the static"><button data-f="0">Clean</button><button data-f="1">Set 14</button><button data-f="2">Heavy static</button></div></header>
+<section class="tree"><div class="in"><h2>Any three different components, plus a Fusion Core</h2><div id="pick"></div><div class="fuse"><div id="paths"></div><div class="made" id="made"></div></div></div></section>
+<section class="stick"><div class="in"><div class="seg" id="only" role="group" aria-label="Show modules made with"></div></div></section>
+<section><div class="in"><h2 class="three">Mark III: any three of the four</h2><div class="grid" id="threes"></div></div></section>
+<section><div class="in"><h2 class="two">Mark II</h2><div class="grid" id="twos"></div></div></section>
+<section><div class="in"><h2>In the match</h2><div class="size" id="size"></div></div></section>
+<script>
+{
+// ---- Glyphs. Each is drawn in a 100 box, as layers. A layer first clears `gap` around itself, which leaves
+// the thin cuts Endfield's icons have. [path, gap, x, y, scale, turn, flip]; gap -1 only cuts.
+const ring=(r,w,x=50,y=50)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`+(w?`M${x-r+w} ${y}a${r-w} ${r-w} 0 1 0 ${2*(r-w)} 0a${r-w} ${r-w} 0 1 0 ${-2*(r-w)} 0Z`:'');
+const SWORD='M66 9L87 8L87 30L54 63.5L65 76L63.5 77H40.5L20 56V32.5L32.5 43ZM20.5 67.5L30 76.5L13 93L12 76Z';
+const FLAME='M55 9L56 32.3L77 53V72L57 92L55.6 67.7L35 47V28.1ZM30 50.5L31.5 61.5L42 72V82.3L32 92L31.3 80.2L20.8 68V59.5Z';
+const ONEFLAME='M46 6L47 32L72 56V74L48 96L47 72L24 50V28Z';
+const HANDS='M47 31H55V55.5H31V48H47Z';
+const HEX='M38.3 18H60.5L87 64.4L74.5 82.5H24L11.5 64.4Z';
+const TRI='M21.5 20H79.5L86.5 32L58.5 80.5H42.5L14.5 32Z', TRIIN='M31 32H71L51 68.5Z';
+const STAR='M49.5 15L60 26H74.7V41L85.5 51.6L74.7 62V77H60L49.5 88L39 77H24.3V62L13.5 51.6L24.3 41V26H39Z';
+const STARIN='M39 26.5V40.5H24.8L34.5 51.6L24.8 62.5H39V76.5L49.5 66.5L60 76.5V62.5H74.2L64.5 51.6L74.2 40.5H60V26.5L49.5 36.5Z';
+const BOLT='M41 16.5V48L75.4 16.5V49.5H93L59.3 84V52L25 84V50.5H7.5Z';
+const CROSS='M36.8 16.5H60V40H84V63H61L37.5 40V63H14V40H36.8ZM36.8 63.5H60V86.5H36.8Z', PLUS='M37 14H63V37H86V63H63V86H37V63H14V37H37Z';
+const BLAZE='M50 0L53 26L86 54V76L62 100H38L14 76V52L33 32L36 48L44 40V14Z', CRACK='M58 34L33 67H47L41 92L67 58H53Z';
+const BIGPLUS='M30 6H70V30H94V70H70V94H30V70H6V30H30Z', CREST='M50 2L92 18V52L50 98L8 52V18Z';
+const SPREAD='M50 0L64 14L50 28L36 14ZM86 36L100 50L86 64L72 50ZM14 36L28 50L14 64L0 50ZM50 72L64 86L50 100L36 86ZM15 12H31V28H15ZM69 12H85V28H69ZM15 72H31V88H15ZM69 72H85V88H69Z';
+// Set a shape of this scale in the middle.
+const mid=(d,gap,s,y=0)=>[d,gap,50-50*s,50-50*s+y,s], BODY=[HEX,0,-9,-12,1.2], FACE=[TRI,0,-11,-8,1.22];
+const G={
+ attack:[[SWORD]],arts:[[FLAME,0,-3,-3,1.07]],sp:[[ring(34.5,8.5),0,-9,-9,1.18],[HANDS,0,-9,-9,1.18]],armor:[[HEX+ring(16,6,49,53),0,-9,-10,1.2]],
+ resist:[[TRI+TRIIN,0,-10,-8,1.18]],crit:[[STAR+STARIN,0,-9,-10.5,1.19]],speed:[[BOLT]],health:[[CROSS,0,-8,-10,1.17]],
+ // Mark II
+ 'attack+sp':[[ring(42,9)],[SWORD,6,5,3,.98]],
+ 'arts+crit':[[STAR+STARIN,0,-9,-10.5,1.19],[ONEFLAME,6,21,18,.62]],
+ 'arts+health':[['M30 6H70V30H94V70H70V94H30V70H6V30H30Z'],[ONEFLAME,-1,20.7,19,.61]],
+ 'armor+resist':[[HEX,0,-7,-9,1.17],[TRI,-1,17,22,.62],[TRI,0,26.5,30,.44]],
+ 'armor+armor':[[HEX+ring(16,7,49,53),0,15,18,.7],['M50 4L60 24H40ZM4 88L14 66L27 86ZM96 88L86 66L73 86ZM8 42L31 32L20 51ZM92 42L69 32L80 51Z']],
+ 'arts+speed':[[BLAZE],[CRACK,-1]],
+ 'attack+attack':[[SWORD,0,0,0,1,0,1],[SWORD,6]],
+ 'sp+sp':[[ring(44,9)],['M50 -4L70 10L50 24ZM50 104L30 90L50 76Z',5],[ring(25,0)],[HANDS,-1,13,13,.78]],
+ 'arts+arts':[[ONEFLAME,0,-10,18,.58,0,1],[ONEFLAME,0,-10,18,.58],[ONEFLAME,5,8.7,-6,.86],['M12 80H88L78 97H22Z',0]],
+ 'attack+crit':[['M50 0L64 14L50 28L36 14ZM86 36L100 50L86 64L72 50ZM14 36L28 50L14 64L0 50ZM50 72L64 86L50 100L36 86ZM15 12H31V28H15ZM69 72H85V88H69Z'],[SWORD,6,1,0,1]],
+ 'arts+sp':[[ring(43,8)],[FLAME,6,7,7,.86]],
+ 'resist+resist':[[TRI+TRIIN,0,-10,-6,1.2],['M50 28L64 28L50 54L36 28Z',0],['M22 76L34 96H66L78 76H66L60 86H40L34 76Z',5]],
+ 'attack+speed':[mid(SWORD,0,.96),['M6 34L36 4L44 12L14 42ZM22 6L30 -2L38 6L30 14ZM58 90L88 60L96 68L66 98ZM64 104L72 96L80 104L72 112Z',5]],
+ 'attack+arts':[BLAZE&&[BLAZE],mid(SWORD,-1,.56,13)],
+ 'attack+armor':[BODY,mid(SWORD,-1,.62,1)],
+ 'attack+resist':[[TRI+TRIIN,0,-14,-10,1.28],mid(SWORD,6,.8,-6)],
+ 'attack+health':[[BIGPLUS],mid(SWORD,-1,.74)],
+ 'speed+speed':[[BOLT,0,8,-14,.84],[BOLT,6,8,28,.84]],
+ 'sp+speed':[[ring(45,8)],mid(BOLT,6,.96)],
+ 'armor+speed':[BODY,mid(CRACK,-1,.86,-8)],
+ 'resist+speed':[FACE,mid(CRACK,-1,.68,-20)],
+ 'health+speed':[[BIGPLUS],mid(CRACK,-1,.92,-11)],
+ 'crit+speed':[[SPREAD],mid(BOLT,6,.72)],
+ 'armor+arts':[BODY,mid(ONEFLAME,-1,.58,1)],
+ 'arts+resist':[FACE,mid(ONEFLAME,-1,.5,-10)],
+ 'armor+sp':[BODY,[ring(23,0,50,52),-1],mid(HANDS,0,.95,7)],
+ 'resist+sp':[[ring(47,9)],mid(TRI,0,.72,3)],
+ 'health+sp':[[ring(47,9)],mid(PLUS,0,.66)],
+ 'crit+sp':[[SPREAD],[ring(24,0)],mid(HANDS,-1,.9,5)],
+ 'armor+health':[BODY,mid(PLUS,-1,.52,2)],
+ 'armor+crit':[BODY,mid(STAR,-1,.58,2),mid(STAR,0,.26,1)],
+ 'health+resist':[FACE,mid(PLUS,-1,.46,-13)],
+ 'crit+resist':[[SPREAD],mid(TRI,5,.6,1)],
+ 'health+health':[[BIGPLUS],mid(BIGPLUS,-1,.7),mid(BIGPLUS,0,.42)],
+ 'crit+health':[[SPREAD],mid(BIGPLUS,5,.46)],
+ 'crit+crit':[mid(STAR,0,1.32,-2),mid(STAR,-1,.92,-1),mid(STAR,0,.62,-1),['M50 34L56 44L66 50L56 56L50 66L44 56L34 50L44 44Z',-1]],
+ core:[[ring(48,7)],['M43 -4H57V14H43ZM43 86H57V104H43ZM-4 43H14V57H-4ZM86 43H104V57H86Z',-1],mid(HEX,0,.78,0),['M50 34L64 50L50 66L36 50Z',-1]],
+ // Mark III
+ deadeye:[[ring(40,8)],['M44 -2H56V26H44ZM44 74H56V100H44ZM-2 44H26V56H-2ZM74 44H102V56H74Z',5],mid(STAR,0,.42,-1),['M50 43L57 50L50 57L43 50Z',-1]],
+ binary:[['M45 -4V104L10 70V30Z'],['M55 -4V104L90 70V30Z'],mid(BOLT,6,.74),],
+ hunger:[['M4 2H96V30L82 56L68 32L50 52L32 32L18 56L4 30Z'],['M8 98H92V80L76 60L64 78L50 66L36 78L24 60L8 80Z']],
+ blitz:[['M50 -6L94 34V56L50 18L6 56V34Z'],['M50 28L94 68V90L50 52L6 90V68Z',0],['M50 62L64 76V92L50 106L36 92V76Z',4]],
+ oath:[[ring(47,7)],['M50 -6L61 8V38H84V53H61V88L50 104L39 88V53H16V38H39V8Z',6]],
+ guillotine:[['M4 -2H20V94H4ZM80 -2H96V94H80ZM20 -2H80V11H20Z'],['M26 18H74V42L26 67Z'],['M26 76H74V94H26Z']],
+ aegis:[[CREST,0,-6,-5,1.12],mid(CREST,-1,.88),mid(CREST,0,.68),mid(ONEFLAME,-1,.4,-2)],
+ prism:[['M50 -4L92 64H8ZM50 18L28 52H72Z'],['M50 28L64 48H36Z',0],['M18 72H34L14 104H-4ZM42 72H58V104H42ZM66 72H82L104 104H86Z']],
+ plague:[[ONEFLAME,0,18,-15,.67],[ONEFLAME,0,18,-15,.67,120],[ONEFLAME,0,18,-15,.67,240],[ring(17,0),5],[ring(8,0),-1]],
+ ghost:[['M50 -4L92 26V72L74 102L62 84H38L26 102L8 72V26Z'],['M20 42L44 54V66L24 60ZM80 42L56 54V66L76 60Z',-1]],
+ command:[mid(STAR,0,.78,-21),mid(STARIN,-1,.78,-21),['M4 52L50 80L96 52V70L50 98L4 70Z',4],['M4 4L16 -2V44L4 38ZM96 4L84 -2V44L96 38Z']],
+ aria:[['M14 30L30 4L36 16L24 38ZM86 30L70 4L64 16L76 38Z'],[ONEFLAME,5,-19,8,.8],[ONEFLAME,5,-19,8,.8,0,1],['M50 -4L61 10V64L50 80L39 64V10Z',5],['M50 82L59 91L50 100L41 91Z',0]],
+ citadel:[['M50 2L92 18V52L50 98L8 52V18Z'],['M50 14L81 26V48L50 82L19 48V26Z',-1],[HEX,0,24,22,.52],[TRI+TRIIN,-1,36.5,36,.27]],
+ reactor:[[ring(50,8)],['M42 -4H58V14H42ZM42 86H58V104H42ZM-4 42H14V58H-4ZM86 42H104V58H86Z',-1],[BLAZE,0,16,15,.68],[CRACK,-1,14,12,.72]],
+};
+for(const k of Object.keys(G))if(k.includes('+')){const n=k.split('+').sort().join('+');if(n!==k){G[n]=G[k];delete G[k]}}
+const TIER={0:{deep:'#0d0f13',mid:'#343a45',low:'#ff9d1f',line:'#ffd27a',pale:'#ffe2a6',left:'#ff1f3d',right:'#1c6fd6'},1:{deep:'#030c26',mid:'#0a3cb0',low:'#2fb0ff',line:'#7fdcff',pale:'#c4efff',left:'#ff2f6a',right:'#1330ff'},
+ 2:{deep:'#10032b',mid:'#5a14c4',low:'#d25bff',line:'#e3b0ff',pale:'#ecd2ff',left:'#ff2f7a',right:'#2f3bff'},
+ 3:{deep:'#1c0700',mid:'#a84400',low:'#ffb41f',line:'#ffe08a',pale:'#fff0bd',left:'#ff1f3d',right:'#0b5fb0'}};
+const FINISH=[{ghost:.012,grain:.12,speck:.1,scan:.16,tear:0},{ghost:.022,grain:.3,speck:.24,scan:.34,tear:1},{ghost:.032,grain:.6,speck:.42,scan:.5,tear:2}];
+let finish=1;
+const make=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+// Four frames of television snow, reused by every tile.
+const SNOW=[0,1,2,3].map(()=>{const c=make(128),x=c.getContext('2d'),d=x.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=Math.random()**3*255}x.putImageData(d,0,0);return c});
+const masks=new Map();
+function mask(id,S){const key=id+S;if(masks.has(key))return masks.get(key);
+ const c=make(S),x=c.getContext('2d'),room=.84,k=S*room/100,o=S*(1-room)/2;
+ for(const[d,gap=0,tx=0,ty=0,s=1,turn=0,flip=0]of G[id]){x.setTransform(k,0,0,k,o,o);if(turn){x.translate(50,50);x.rotate(turn*Math.PI/180);x.translate(-50,-50)}if(flip)x.transform(-1,0,0,1,100,0);x.translate(tx,ty);x.scale(s,s);
+  const p=new Path2D(d);if(gap){x.globalCompositeOperation='destination-out';x.fill(p,gap<0?'evenodd':'nonzero');if(gap>0){x.lineWidth=2*gap/s;x.lineJoin='miter';x.miterLimit=3;x.stroke(p)}}
+  if(gap>=0){x.globalCompositeOperation='source-over';x.fillStyle='#fff';x.fill(p,'evenodd')}}
+ masks.set(key,c);return c}
+const tint=(m,fill)=>{const c=make(m.width),x=c.getContext('2d');x.drawImage(m,0,0);x.globalCompositeOperation='source-in';x.fillStyle=typeof fill==='function'?fill(x):fill;x.fillRect(0,0,c.width,c.height);return c};
+const still=new Map();
+// Everything that does not move, once for each size and finish.
+function parts(id,tier,S){const key=[id,tier,S,finish].join();if(still.has(key))return still.get(key);
+ const T=TIER[tier],m=mask(id,S),bg=make(S),x=bg.getContext('2d');
+ let g=x.createLinearGradient(0,0,0,S);g.addColorStop(0,T.deep);g.addColorStop(.62,T.mid);g.addColorStop(1,T.low);x.fillStyle=g;x.fillRect(0,0,S,S);
+ const line=(X,Y,W,H,a)=>{x.globalAlpha=a;x.fillStyle=T.line;x.fillRect(Math.round(X*S),Math.round(Y*S),W?W*S:Math.max(1,S*.012),H?H*S:Math.max(1,S*.012));x.globalAlpha=1};
+ x.shadowColor=T.low;x.shadowBlur=S*.05;line(.1,0,0,1,.55);line(0,.23,1,0,.32);line(.9,0,0,.24,.4);line(.9,.6,0,.4,.55);line(.9,.85,.1,0,.5);x.shadowBlur=0;
+ const p={bg,left:tint(m,T.left),right:tint(m,T.right),face:tint(m,c=>{const f=c.createLinearGradient(0,0,0,S);f.addColorStop(0,'#fff');f.addColorStop(1,T.pale);return f}),dirt:tint(m,T.mid)};
+ still.set(key,p);return p}
+function paint(c,frame,t){const{id,tier}=c.dataset,S=c.width,x=c.getContext('2d'),F=FINISH[finish],T=TIER[tier],p=parts(id,tier,S),seed=+c.dataset.seed;
+ x.globalCompositeOperation='source-over';x.globalAlpha=1;x.drawImage(p.bg,0,0);
+ const snow=SNOW[(frame+seed)%4],n=Math.max(128,S*.9),ox=(seed*37+frame*29)%40,oy=(seed*53+frame*17)%40;
+ const step=Math.max(1,Math.round(S/64));x.fillStyle=T.deep;x.globalAlpha=F.scan*(tier==='3'?.7:1);for(let y=0;y<S;y+=step*2)x.fillRect(0,y,S,step);
+ x.globalCompositeOperation='overlay';x.globalAlpha=F.grain;x.drawImage(snow,-ox,-oy,n+80,n+80);
+ if(tier==='3'){const at=((t/4200+seed*.13)%1.6-.3)*S*1.6,g=x.createLinearGradient(at-S*.5,0,at,S*.5);['#ff5a7a00','#ff5a7a','#ff9a60','#ffc890','#d08aff','#c07aff00'].forEach((h,i)=>g.addColorStop(i/5,h));x.globalCompositeOperation='color-dodge';x.globalAlpha=.38;x.fillStyle=g;x.fillRect(0,0,S,S)}
+ const d=Math.max(1,F.ghost*S);x.globalCompositeOperation='source-over';x.globalAlpha=.95;x.drawImage(p.left,-d,0);x.drawImage(p.right,d,0);
+ x.globalAlpha=1;x.drawImage(p.face,0,0);
+ // Snow on the symbol itself, by punching it through a copy.
+ if(S>=40){const k=paint.k??=make(8);if(k.width!==S)k.width=k.height=S;const y=k.getContext('2d');y.globalCompositeOperation='copy';y.drawImage(p.dirt,0,0);y.globalCompositeOperation='destination-in';y.drawImage(snow,-oy,-ox,n+80,n+80);x.globalAlpha=F.speck*1.6;x.drawImage(k,0,0)}
+ // One soft band rolls down, as on an old screen.
+ const by=((t/3400+seed*.21)%1.5-.25)*S,b=x.createLinearGradient(0,by-S*.12,0,by+S*.12);b.addColorStop(0,'#fff0');b.addColorStop(.5,'#ffffff38');b.addColorStop(1,'#fff0');x.globalAlpha=1;x.fillStyle=b;x.fillRect(0,0,S,S);
+ // Now and then a strip slips sideways.
+ if(F.tear&&t&&(frame+seed*7)%(F.tear>1?16:38)<2)for(let i=0;i<F.tear+1;i++){const y=Math.floor(((seed*31+frame*47+i*39)%100)/100*S*.8),h=Math.ceil(S*.07),q=Math.round(S*.05)*(i%2?-1:1);x.drawImage(c,0,y,S,h,q,y,S,h)}
+ // The tier, readable without colour: one, two or three marks.
+ const e=Math.max(1,Math.round(S*.016)),n3=+tier,w=S*.1,h=Math.max(2,Math.round(S*.035)),gap=S*.035,W=n3*w+(n3-1)*gap;
+ x.strokeStyle=T.line;x.globalAlpha=.75;x.lineWidth=e;x.strokeRect(e/2,e/2,S-e,S-e);x.globalAlpha=1;
+ if(+c.dataset.px<40||tier==='0')return;
+ x.fillStyle=T.deep;x.fillRect(S/2-W/2-gap,S-h-e,W+2*gap,h+e);x.fillStyle='#fff';for(let i=0;i<n3;i++)x.fillRect(Math.round(S/2-W/2+i*(w+gap)),S-h,Math.round(w),h);
+}
+// ---- Page
+const NAME={attack:'Attack',arts:'Arts',sp:'SP',armor:'Armor',resist:'Resistance',crit:'Crit',speed:'Attack speed',health:'Health'};
+const DATA={"two": [["attack", "attack", "Twin Blades", "Deathblade", "carry", "Gain 25% attack.", "reuse"], ["attack", "arts", "Blood Circuit", "Hextech Gunblade", "carry", "Heals for 16% of damage dealt. Healing past full health hits the nearest enemy.", "reuse"], ["attack", "sp", "Tempo Drive", "Spear of Shojin", "marksman", "Each attack restores 5 extra SP.", "reuse"], ["attack", "crit", "Killing Edge", "Infinity Edge", "carry", "Abilities can crit. Crits deal 10% more damage.", "reuse"], ["attack", "speed", "Siege Breaker", "Giant Slayer", "marksman", "Deals 20% more damage to tanks.", "new"], ["attack", "armor", "Phase Plate", "Edge of Night", "fighter", "The first time it falls below 60% health, nothing can hurt it for 1 second.", "new"], ["attack", "resist", "Siphon Guard", "Bloodthirster", "fighter", "Heals for 10% of damage dealt. Once, below 40% health, gains a shield of 25% max health.", "new"], ["attack", "health", "Last Stand Rig", "Sterak's Gage", "fighter", "Once, below 60% health, gains 25% max health and 30% attack for the fight.", "new"], ["arts", "arts", "Crown Furnace", "Rabadon's Deathcap", "caster", "Gain 25% arts.", "new"], ["arts", "sp", "Slow Burner", "Archangel's Staff", "caster", "Gain 15% arts every 5 seconds of the fight.", "new"], ["arts", "crit", "Precision Lens", "Jeweled Gauntlet", "caster", "Abilities can crit. Crits deal 10% more damage.", "reuse"], ["arts", "speed", "Runaway Coil", "Guinsoo's Rageblade", "marksman", "Each attack gives 4% attack speed for the fight, without limit.", "new"], ["arts", "armor", "Ablative Shell", "Crownguard", "caster", "Starts combat with a shield of 20% max health. When it breaks, gain 20% arts.", "new"], ["arts", "resist", "Ion Emitter", "Ionic Spark", "tank", "Enemies within 2 tiles lose 25% resistance and take Arts damage when they use an ability.", "new"], ["arts", "health", "Blight Injector", "Morellonomicon", "caster", "Damage burns enemies for 1% max health a second and cuts their healing by 33% for 5 seconds.", "new"], ["sp", "sp", "Loop Capacitor", "Blue Buff", "caster", "Each ability refunds 15% of its SP.", "new"], ["sp", "crit", "Coin Toss", "Hand of Justice", "fighter", "Gain 12% attack and arts, and heal for 10% of damage dealt. One of the two is doubled each fight.", "new"], ["sp", "speed", "Rupture Relay", "Void Staff", "marksman", "Damage lowers resistance by 25% for 5 seconds.", "new"], ["sp", "armor", "Opening Guard", "Protector's Vow", "tank", "Starts combat with 20 more SP. Once, below 40% health, gains a shield of 20% max health.", "new"], ["sp", "resist", "Tide Relay", "Adaptive Helm", "healer", "The holder and allies next to it gain 2 SP a second.", "new"], ["sp", "health", "Lifeline Pump", "Spirit Visage", "healer", "Healing the holder gives or receives is 60% stronger.", "reuse"], ["crit", "crit", "Skimmer", "Thief's Gloves", "carry", "Each enemy the holder defeats gives 1 gold, up to 3 a round.", "reuse"], ["crit", "speed", "Armor Piercer", "Last Whisper", "marksman", "Damage lowers armor by 25% for 5 seconds.", "new"], ["crit", "armor", "Impact Damper", "Steadfast Heart", "tank", "Takes 8% less damage, or 15% while above half health.", "new"], ["crit", "resist", "Clear Signal", "Quicksilver", "fighter", "Cannot be stunned for 15 seconds, and gains 3% attack speed every 2 of them.", "new"], ["crit", "health", "Breaker Arm", "Striker's Flail", "fighter", "Each crit gives 5% more damage for 5 seconds, up to 4 times.", "new"], ["speed", "speed", "Cinder Rounds", "Red Buff", "marksman", "Attacks burn enemies for 1% max health a second and cut their healing by 33% for 5 seconds.", "new"], ["speed", "armor", "Momentum Rig", "Titan's Resolve", "fighter", "Attacking or being hit gives 2% attack and arts, up to 25 times. At 25, gains 20 armor and resistance.", "new"], ["speed", "resist", "Split Barrel", "Runaan's Hurricane", "marksman", "Each attack also hits a second enemy for 40% damage.", "new"], ["speed", "health", "Afterburner", "Nashor's Tooth", "fighter", "After each ability, gains 40% attack speed for 5 seconds.", "new"], ["armor", "armor", "Spine Plating", "Bramble Vest", "tank", "Attackers take Arts damage equal to 15% of the holder's armor.", "reuse"], ["armor", "resist", "Bastion Frame", "Gargoyle Stoneplate", "tank", "Gain 10 armor and resistance for each enemy attacking the holder.", "new"], ["armor", "health", "Slag Heart", "Sunfire Cape", "tank", "Every 2 seconds, an enemy within 2 tiles burns for 1% max health a second and heals 33% less for 5 seconds.", "new"], ["resist", "resist", "Null Mantle", "Dragon's Claw", "tank", "Heals 1.5% of max health every second.", "reuse"], ["resist", "health", "Dampening Field", "Evenshroud", "tank", "Enemies within 2 tiles lose 25% armor. Gains 20 armor and resistance for the first 10 seconds.", "new"], ["health", "health", "Heavy Chassis", "Warmog's Armor", "tank", "Gain 12% max health.", "reuse"]], "three": [["aria", "Final Aria", ["attack", "arts", "sp", "crit"], "carry", ["Each attack restores 5 extra SP.", "Abilities can crit.", "An ability that defeats an enemy refunds its full SP."]], ["deadeye", "Deadeye Array", ["attack", "crit", "speed", "health"], "marksman", ["Damage lowers armor by 25%.", "Crits deal 15% more damage.", "Each crit fires a second shot at another enemy for half damage."]], ["binary", "Binary Engine", ["attack", "arts", "speed", "resist"], "marksman", ["Heals for 12% of damage dealt.", "Damage lowers resistance by 25%.", "Every attack strikes twice, the second time for 40%."]], ["reactor", "Meltdown Reactor", ["arts", "sp", "speed", "health"], "caster", ["Each attack gives 4% attack speed, without limit.", "Each ability refunds 15% of its SP.", "Every fifth attack also uses the ability at half strength."]], ["prism", "Prism Cannon", ["arts", "crit", "speed", "armor"], "caster", ["Abilities can crit.", "Starts combat with a shield of 20% max health.", "Ability crits jump to 2 more enemies for 35% damage."]], ["plague", "Plague Vector", ["arts", "crit", "resist", "health"], "caster", ["Abilities can crit.", "Damage burns enemies and cuts their healing by 33%.", "When a burning enemy falls, it bursts and burns every enemy within 2 tiles."]], ["blitz", "Blitz Harness", ["attack", "sp", "speed", "armor"], "fighter", ["Each attack restores 5 extra SP.", "Attacking or being hit gives 2% attack and arts, up to 25 times.", "After each ability, attacks at double speed for 3 seconds."]], ["oath", "Undying Oath", ["attack", "sp", "resist", "health"], "fighter", ["Heals for 12% of damage dealt.", "Starts combat with 20 more SP.", "The first time it would fall, it returns to 40% health with full SP."]], ["guillotine", "Guillotine Frame", ["attack", "crit", "armor", "resist"], "fighter", ["Abilities can crit.", "Takes 10% less damage.", "Finishes off any enemy it leaves below 15% health."]], ["hunger", "Hunger Engine", ["attack", "arts", "armor", "health"], "fighter", ["Heals for 16% of damage dealt.", "Healing past full health becomes a shield, up to 30% max health.", "Each enemy it defeats adds 10% of that enemy's max health to its own for the fight."]], ["ghost", "Ghost Signal", ["sp", "crit", "speed", "resist"], "assassin", ["Cannot be stunned for 15 seconds.", "Crits restore 5 SP.", "After each ability, dodges every attack for 1.5 seconds."]], ["citadel", "Citadel Protocol", ["speed", "armor", "resist", "health"], "tank", ["Attackers take Arts damage equal to 15% of its armor.", "Heals 1.5% of max health every second.", "The first time it falls below half health, nothing can hurt it for 2 seconds."]], ["command", "Command Relay", ["sp", "crit", "armor", "health"], "tank", ["Starts combat with 20 more SP.", "Takes 10% less damage.", "Each of its abilities gives the whole team 8% attack and arts for the fight, up to 4 times."]], ["aegis", "Aegis Broadcast", ["arts", "sp", "armor", "resist"], "healer", ["The holder and allies next to it gain 2 SP a second.", "Healing the holder gives is 40% stronger.", "Each of its abilities shields the whole team for 8% of their max health."]]]};
+const HOLDER={tank:'Tanks',fighter:'Fighters',assassin:'Assassins',marksman:'Marksmen',caster:'Casters',carry:'Any carry',healer:'Healers'};
+const key=(a,b)=>[a,b].sort().join('+'), TWO=new Map(DATA.two.map(t=>[key(t[0],t[1]),t]));
+let seed=0;const $=id=>document.getElementById(id);
+const tile=(id,tier,px)=>`<canvas data-id="${id}" data-tier="${tier}" data-px="${px}" data-seed="${++seed}" role="img" aria-label="${NAME[id]||id.split('+').map(i=>NAME[i]||i).join(' and ')}, Mark ${'I'.repeat(tier)}" style="width:${px}px;height:${px}px"></canvas>`;
+const recipe=(id,px=32)=>`<span class="rec">${id.split('+').map(i=>tile(i,1,px)).join('')}</span>`;
+const big=()=>!matchMedia('(max-width:600px)').matches;
+let picked=['attack','sp','crit'];
+function fuse(){const done=picked.length===3,win=done&&DATA.three.find(t=>picked.every(p=>t[2].includes(p)));
+ $('pick').innerHTML=Object.keys(NAME).map(i=>`<button data-i="${i}" aria-pressed="${picked.includes(i)}" aria-label="${NAME[i]}">${tile(i,1,big()?64:56)}<span>${NAME[i]}</span></button>`).join('');
+ const routes=done?[[0,1,2],[0,2,1],[1,2,0]].map(([a,b,c])=>`<div class="path">${tile(key(picked[a],picked[b]),2,56)}<b>+</b>${tile(picked[c],1,40)}<b>+</b>${tile('core',0,40)}</div>`).join(''):`<p class="wait">Pick ${3-picked.length} more</p>`;
+ $('paths').innerHTML=routes;
+ $('made').innerHTML=win?`${tile(win[0],3,big()?208:144)}<div><h2>${win[1]}</h2><ul>${win[4].map(l=>`<li>${l}</li>`).join('')}</ul></div>`:'';fit()}
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;picked=picked.includes(i)?picked.filter(p=>p!==i):[...picked.slice(picked.length===3?1:0),i];fuse();$('pick').querySelector(`[data-i=${i}]`).focus()};
+let only='';
+function lists(){
+ $('only').innerHTML=`<button data-i="" aria-pressed="${!only}">All</button>`+Object.keys(NAME).map(i=>`<button data-i="${i}" aria-pressed="${only===i}">${NAME[i]}</button>`).join('');
+ $('threes').innerHTML=DATA.three.filter(t=>!only||t[2].includes(only)).map(([id,n,four,h,l])=>`<div class="mod">${tile(id,3,112)}<div><h3>${n}</h3><em>${HOLDER[h]}</em><span class="rec">${four.map(i=>tile(i,1,28)).join('')}</span><ul>${l.map(s=>`<li>${s}</li>`).join('')}</ul></div></div>`).join('');
+ $('twos').innerHTML=DATA.two.filter(t=>!only||t.includes(only)).map(([a,b,n,like,h,t])=>`<div class="mod">${tile(key(a,b),2,96)}<div><h3>${n}</h3><em>${HOLDER[h]}, like ${like}</em>${recipe(a+'+'+b,28)}<p>${t}</p></div></div>`).join('');fit()}
+$('only').onclick=e=>{const b=e.target.closest('button');if(b){only=b.dataset.i;lists();$('only').querySelector(`[data-i="${only}"]`).focus()}};
+const unit=(...w)=>`<div class="bar"><i></i><i></i><span>${w.map(([i,t])=>tile(i,t,28)).join('')}</span></div>`;
+const K=(a,b)=>[key(a,b),2];
+$('size').innerHTML=`<div class="rail">${[['aria',3],['core',0],K('arts','health'),K('armor','resist'),['attack',1],['sp',1]].map(([i,t])=>tile(i,t,48)).join('')}</div>
+<div class="field"><div class="units">${unit(['aria',3],K('attack','crit'),K('arts','crit'))}${unit(['citadel',3],K('armor','resist'),['health',1])}${unit(['deadeye',3],K('arts','speed'),['speed',1])}</div><div class="units">${unit(K('attack','sp'),['attack',1])}${unit(K('arts','health'),K('sp','sp'),['arts',1])}${unit(['guillotine',3],K('attack','resist'))}</div></div>
+<div class="card"><header>${tile('arts+crit',2,64)}<h3>Precision Lens</h3></header><div class="st"><span>+15 Arts</span><span>+25% Crit</span></div><p>${TWO.get('arts+crit')[5]}</p>${recipe('arts+crit',32)}</div>`;
+function fit(){document.querySelectorAll('canvas').forEach(c=>{const s=Math.round(c.dataset.px*Math.min(3,devicePixelRatio||1));if(c.width!==s)c.width=c.height=s});draw(performance.now())}
+const calm=matchMedia('(prefers-reduced-motion:reduce)');let frame=0,last=0;
+function draw(t){document.querySelectorAll('canvas').forEach(c=>{const r=c.getBoundingClientRect();if(r.bottom>-50&&r.top<innerHeight+50)paint(c,frame,calm.matches?0:t)})}
+function loop(t){if(t-last>80){last=t;frame++;draw(t)}if(!calm.matches)requestAnimationFrame(loop)}
+const press=()=>document.querySelectorAll('#finish button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===finish));
+$('finish').onclick=e=>{const b=e.target.closest('button');if(b){finish=+b.dataset.f;press();draw(performance.now())}};
+addEventListener('scroll',()=>{if(performance.now()-last>80)draw(calm.matches?0:performance.now())},{passive:true});
+press();fuse();lists();requestAnimationFrame(loop);
+}
+</script></body></html>

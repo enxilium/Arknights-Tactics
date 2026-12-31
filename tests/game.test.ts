@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Fight, type Entrant } from "../lib/game/combat.ts";
-import { Game, type Player } from "../lib/game/game.ts";
+import { Game, type Player, type Spot } from "../lib/game/game.ts";
 import { distance, hexAt, hexIndex, stepToward, toArena } from "../lib/game/hex.ts";
-import { itemStats } from "../lib/game/items.ts";
+import { isLoose, itemStats, type Item } from "../lib/game/items.ts";
 import { Pool } from "../lib/game/pool.ts";
 import { Rng } from "../lib/game/rng.ts";
 import * as R from "../lib/game/rules.ts";
@@ -21,6 +21,7 @@ function copiesInPlay(game: Game): number {
       if (unit) total += R.copiesForStar(unit.star);
     total += player.shop.filter(Boolean).length;
     total += player.orbs.filter((orb) => orb.loot.kind === "unit").length;
+    for (const ware of player.market?.wares ?? []) if (ware.kind === "unit" && !ware.sold) total += R.copiesForStar(ware.star);
   }
   for (const option of game.carousel?.options ?? []) if (option.takenBy === null) total++;
   return total;
@@ -30,7 +31,7 @@ function checkPlayers(game: Game): void {
   for (const player of game.players) {
     assert.ok(player.gold >= 0 && Number.isInteger(player.gold), `gold ${player.gold}`);
     assert.ok(player.health >= 0 && player.health <= R.START_HEALTH);
-    assert.ok(game.fielded(player).length <= player.level, "too many units fielded");
+    assert.ok(game.fielded(player).length <= game.teamSize(player), "too many units fielded");
     for (const unit of [...player.board, ...player.bench])
       if (unit) assert.ok(unit.items.length <= R.ITEMS_PER_UNIT && unit.star <= 3);
   }
@@ -56,15 +57,15 @@ function stock(game: Game, me: Player, id: string, slot = 0): void {
 }
 
 test("set data is complete and consistent", () => {
-  assert.equal(UNITS.length, 52);
-  assert.equal(new Set(UNITS.map((unit) => unit.id)).size, 52);
+  assert.equal(UNITS.length, 68);
+  assert.equal(new Set(UNITS.map((unit) => unit.id)).size, 68);
   for (const unit of UNITS)
     for (const trait of unit.traits) assert.ok(TRAIT_BY_ID.has(trait), `${unit.id}: ${trait}`);
   for (const odds of R.SHOP_ODDS.slice(1))
     assert.equal(odds.reduce((sum, chance) => sum + chance, 0), 100);
   for (const [stage, round] of [[1, 1], [1, 2], [1, 3], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7], [7, 7], [9, 7]]) {
     const { lineup, loot } = npcRound(stage, round);
-    assert.ok(loot.length <= lineup.length, `${stage}-${round} has more loot than enemies`);
+    assert.ok(loot.filter((kind) => kind !== "core").length <= lineup.length, `${stage}-${round} has more loot than enemies`);
     for (const [npc] of lineup) assert.ok(NPC_BY_ID.has(npc), npc);
   }
 });
@@ -150,6 +151,27 @@ test("buying draws from the pool, and selling returns every copy", () => {
   assert.ok(!game.sell(me, { area: "bench", index: 0 }));
 });
 
+test("a unit bought to a free place goes there, and to the bench otherwise", () => {
+  const { game, me } = lab();
+  me.gold = 50;
+  me.level = 1;
+  const buyTo = (id: string, to: Spot) => {
+    stock(game, me, id);
+    return game.buy(me, 0, to);
+  };
+  assert.ok(buyTo("w", { area: "bench", index: 5 }));
+  assert.equal(me.bench[5]?.id, "w");
+  assert.ok(buyTo("zima", { area: "board", index: 3 }));
+  assert.equal(me.board[3]?.id, "zima");
+  assert.ok(buyTo("jaye", { area: "board", index: 4 }), "the board is full");
+  assert.deepEqual([me.board[4], me.bench[0]?.id], [null, "jaye"]);
+  assert.ok(buyTo("specter", { area: "bench", index: 5 }), "someone is there");
+  assert.deepEqual([me.bench[5]?.id, me.bench[1]?.id], ["w", "specter"]);
+  me.gold = 0;
+  assert.ok(!buyTo("zuole", { area: "bench", index: 7 }));
+  assert.equal(me.bench[7], null);
+});
+
 test("nine copies make a three-star unit", () => {
   const { game, me } = lab();
   me.gold = 100;
@@ -164,7 +186,7 @@ test("nine copies make a three-star unit", () => {
 test("a full bench still accepts a copy that completes an upgrade", () => {
   const { game, me } = lab();
   me.gold = 100;
-  for (const id of ["w", "w", "zima", "exusiai", "jaye", "specter", "zuole", "stormeye", "executor"]) {
+  for (const id of ["w", "w", "zima", "exusiai", "jaye", "specter", "zuole", "stormeye", "executor-the-ex-foedere"]) {
     stock(game, me, id);
     assert.ok(game.buy(me, 0));
   }
@@ -174,6 +196,33 @@ test("a full bench still accepts a copy that completes an upgrade", () => {
   stock(game, me, "w");
   assert.ok(game.buy(me, 0));
   assert.equal(me.bench.find((unit) => unit?.id === "w")!.star, 2);
+});
+
+test("the debug star buttons keep every copy accounted for", () => {
+  const game = new Game(5);
+  const me = game.players[0];
+  const unit = [...me.board, ...me.bench].find((owned) => owned !== null)!;
+  assert.ok(game.setStar(me, unit.uid, 2));
+  assert.equal(unit.star, 2);
+  assert.ok(!game.setStar(me, unit.uid, 2), "it already has two stars");
+  assert.ok(game.setStar(me, unit.uid, 3));
+  assert.equal(unit.star, 3);
+  assert.equal(copiesInPlay(game), FULL_POOL);
+
+  // Nine copies of a five-cost are its whole stock, and one more is already on the bench.
+  const rare = UNITS.find((def) => def.cost === 5)!;
+  const add = (index: number) => {
+    game.pool.take(rare.id);
+    return (me.bench[index] = { uid: 9000 + index, id: rare.id, star: 1, items: [] });
+  };
+  const first = add(5);
+  add(6);
+  assert.ok(game.setStar(me, first.uid, 3));
+  assert.equal(game.pool.left(rare.id), 0, "an overdrawn stock reads as empty");
+  assert.equal(copiesInPlay(game), FULL_POOL);
+  game.sell(me, { area: "bench", index: 5 });
+  game.sell(me, { area: "bench", index: 6 });
+  assert.equal(game.pool.left(rare.id), R.POOL_SIZE[5]);
 });
 
 test("fielded copies wait for the fight to end before combining", () => {
@@ -240,7 +289,7 @@ test("shop odds match the published table", () => {
 });
 
 test("income counts interest and streaks", () => {
-  assert.deepEqual([0, 9, 10, 49, 50, 99].map(R.interest), [0, 0, 1, 4, 5, 5]);
+  assert.deepEqual([0, 9, 10, 49, 50, 99].map((gold) => R.interest(gold)), [0, 0, 1, 4, 5, 5]);
   assert.deepEqual([0, 2, -3, 4, -5, 9].map(R.streakGold), [0, 0, 1, 1, 2, 3]);
   assert.deepEqual([R.sellValue(1, 2), R.sellValue(3, 1), R.sellValue(3, 2)], [3, 3, 8]);
 });
@@ -250,13 +299,71 @@ test("components combine on a unit, and selling returns items", () => {
   me.gold = 10;
   stock(game, me, "w");
   game.buy(me, 0);
-  for (const id of ["steel", "bow", "rod", "rod", "kohl"]) game.gainComponent(me, id);
+  for (const id of ["attack", "speed", "arts", "arts", "health"]) game.gainComponent(me, id);
   const spot = { area: "bench", index: 0 } as const;
   for (const item of [...me.items]) assert.ok(game.equip(me, item.uid, spot));
-  assert.deepEqual(me.bench[0]!.items.map((item) => item.parts), [["steel", "bow"], ["rod", "rod"], ["kohl"]]);
+  assert.deepEqual(me.bench[0]!.items.map((item) => item.parts), [["attack", "speed"], ["arts", "arts"], ["health"]]);
   game.sell(me, spot);
   assert.equal(me.items.length, 3);
-  assert.equal(itemStats({ uid: 0, parts: ["rod", "rod"] }).power, 30);
+  assert.equal(itemStats({ parts: ["arts", "arts"] }).power, 40);
+});
+
+/** Merges two copies that hold these items with a bare one, and gives what the new unit holds and what is on the item bench. */
+function merged(seed: number, first: string[][], second: string[][]): { unit: string[]; bench: string[] } {
+  const { game, me } = lab(seed);
+  me.gold = 10;
+  let uid = 0;
+  for (const [index, items] of [first, second, []].entries()) {
+    stock(game, me, "w");
+    game.buy(me, 0);
+    if (items.length) me.bench[index]!.items = items.map((parts) => ({ uid: --uid, parts: parts as Item["parts"] }));
+  }
+  const names = (items: Item[]) => items.map(({ parts }) => parts.join("+")).sort();
+  assert.equal(me.bench[0]!.star, 2);
+  return { unit: names(me.bench[0]!.items), bench: names(me.items) };
+}
+
+const SEEDS = Array.from({ length: 40 }, (_, index) => index + 1);
+
+test("components never join by themselves when copies merge: one stays, by chance, and the others go to the item bench", () => {
+  const stayed = new Set<string>();
+  for (const seed of SEEDS) {
+    const { unit, bench } = merged(seed, [["attack"]], [["speed"]]);
+    assert.equal(unit.length, 1);
+    assert.deepEqual([...unit, ...bench].sort(), ["attack", "speed"]);
+    stayed.add(unit[0]);
+  }
+  assert.deepEqual([...stayed].sort(), ["attack", "speed"]);
+});
+
+test("a merged unit keeps a chance selection of its copies' items, and nothing is lost", () => {
+  const all = [["attack", "arts"], ["arts", "arts"], ["speed", "speed"], ["attack", "attack"], ["health"]];
+  const kept = new Map<string, number>();
+  for (const seed of SEEDS) {
+    const { unit, bench } = merged(seed, all.slice(0, 2), all.slice(2));
+    assert.equal(unit.length, R.ITEMS_PER_UNIT);
+    assert.deepEqual([...unit, ...bench].sort(), all.map((parts) => parts.join("+")).sort());
+    for (const name of unit) kept.set(name, (kept.get(name) ?? 0) + 1);
+  }
+  // A component has the same chance as a module.
+  assert.equal(kept.size, all.length);
+  for (const [name, times] of kept) assert.ok(times > 10 && times < 38, `${name} stayed ${times} times`);
+});
+
+test("a merged unit keeps all it can carry", () => {
+  for (const seed of SEEDS) assert.deepEqual(merged(seed, [["attack", "arts"]], [["speed", "speed"], ["health"]]), { unit: ["attack+arts", "health", "speed+speed"], bench: [] });
+});
+
+test("no one ever holds two components", () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const game = new Game(seed, { human: false });
+    while (game.phase !== "over" && game.stage < 6) {
+      game.tick(0.5);
+      for (const { name, board, bench } of game.players)
+        for (const unit of [...board, ...bench])
+          assert.ok((unit?.items.filter((item) => isLoose(item)).length ?? 0) < 2, `${name}'s ${unit?.id} in ${game.stage}-${game.round}`);
+    }
+  }
 });
 
 test("opponents rotate instead of repeating", () => {
@@ -337,17 +444,22 @@ test("fights end, replay identically and never stack units", () => {
 });
 
 test("neither side has a built-in advantage", () => {
-  let home = 0;
-  let decided = 0;
-  for (let seed = 0; seed < 300; seed++) {
-    const team = [entrant("zima", 2), entrant("damazti", 4), entrant("exusiai", 24), entrant("mostima", 22)];
-    const { winner } = new Fight(team, team, seed).finish();
-    if (winner === null) continue;
-    decided++;
-    if (winner === 0) home++;
+  // Many teams, each against itself: where paths are equally short the board's order decides, which can favour a side in one of them.
+  const rng = new Rng(4);
+  const units = UNITS.filter(({ id }) => id !== "amiya");
+  let [home, decided] = [0, 0];
+  for (let count = 0; count < 240; count++) {
+    const team = rng.shuffle(units).slice(0, 4).map(({ id }, index) => entrant(id, [2, 4, 24, 22][index]));
+    // Each fight has a seed of its own: the same few for every team would favour whomever those few favour.
+    for (let fight = 0; fight < 3; fight++) {
+      const { winner } = new Fight(team, team, count * 3 + fight).finish();
+      if (winner === null) continue;
+      decided++;
+      if (winner === 0) home++;
+    }
   }
-  assert.ok(decided > 200);
-  assert.ok(Math.abs(home / decided - 0.5) < 0.12, `home won ${home} of ${decided}`);
+  assert.ok(decided > 500);
+  assert.ok(Math.abs(home / decided - 0.5) < 0.07, `home won ${home} of ${decided}`);
 });
 
 test("stage 1 enemies can be beaten by a sensible board", () => {
@@ -372,4 +484,44 @@ test("Marksman and Vanguard change combat, and duplicates count once", () => {
   ).fighters;
   assert.deepEqual(guards.slice(0, 3).map((unit) => unit.rescue), [0.1, 0.1, 0.05]);
   assert.equal(countTraits(["exusiai", "exusiai"]).find((entry) => entry.def.id === "marksman")!.count, 1);
+});
+
+test("ranged attacks land after their flight, and blows by hand land at once", () => {
+  const fight = new Fight([entrant("exusiai", 24)], [entrant("mudrock", 24)], 3);
+  const seen: { time: number; cue: (typeof fight.cues)[number] }[] = [];
+  while (!fight.result) {
+    const from = fight.cues.length;
+    fight.step();
+    for (const cue of fight.cues.slice(from)) seen.push({ time: fight.time, cue });
+  }
+  const shots = seen.filter(({ cue }) => cue.kind === "launch");
+  assert.ok(shots.length > 5);
+  for (const { time, cue } of shots) {
+    if (cue.kind !== "launch") continue;
+    const landed = seen.find((other) => other.cue.kind === "land" && other.cue.shot === cue.shot);
+    if (!landed) continue;
+    assert.ok(Math.abs(landed.time - time - cue.time) < 1e-6, `flew ${landed.time - time}, not ${cue.time}`);
+    assert.ok(cue.time >= R.SHOT.least);
+  }
+  for (const { cue } of seen) if (cue.kind === "land") assert.equal(cue.shot === null, cue.source === 1);
+  const first = seen.findIndex(({ cue }) => cue.kind === "hit" && cue.source === 0);
+  assert.equal(seen[first - 1].cue.kind, "land", "a hit follows its landing");
+});
+
+test("a shot outlives its shooter but is wasted on a fallen target", () => {
+  const shoot = (fall: "source" | "target") => {
+    const fight = new Fight([entrant("exusiai", 24), entrant("zima", 0)], [entrant("mudrock", 3), entrant("zima", 0)], 1);
+    const [source, , target] = fight.fighters;
+    /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+    const inside = fight as any;
+    inside.strike(source, target.id);
+    ({ source, target })[fall].alive = false;
+    const before = target.hp;
+    for (let step = 0; step < 20; step++) inside.fly();
+    return { lost: before - target.hp, lands: fight.cues.filter((cue) => cue.kind === "land").length };
+  };
+  const orphan = shoot("source");
+  assert.ok(orphan.lost > 0);
+  assert.equal(orphan.lands, 1);
+  assert.deepEqual(shoot("target"), { lost: 0, lands: 1 });
 });

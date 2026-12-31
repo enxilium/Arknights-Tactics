@@ -1,201 +1,111 @@
-// Set 1, transcribed from the design document. Values marked "placeholder" are
-// not in the document and are expected to change.
+// Set 1. Units and traits live in set.json, which /debug/set edits. Enemies are here.
+import set from "./set.json" with { type: "json" };
+import type { Recipe } from "../effects/recipes.ts";
+import type { SkillClips } from "./timing.ts";
 
 export type Cost = 1 | 2 | 3 | 4 | 5;
-export type Role =
-  | "tank"
-  | "fighter"
-  | "assassin"
-  | "marksman"
-  | "caster"
-  | "healer"
-  | "support";
+export const ROLES = ["tank", "fighter", "assassin", "marksman", "caster", "healer", "support"] as const;
+export type Role = (typeof ROLES)[number];
+
+/**
+ * What a unit does in a team, as its panel tells the player. The first word is the stat its kit grows with.
+ * Casters, marksmen, supports and specialists fight from the back, and tanks, fighters and assassins at the front.
+ */
+export const JOBS = {
+  "attack-tank": "Attack Tank", "arts-tank": "Arts Tank",
+  "attack-caster": "Attack Caster", "arts-caster": "Arts Caster",
+  "attack-marksman": "Attack Marksman", "arts-marksman": "Arts Marksman",
+  "attack-fighter": "Attack Fighter", "arts-fighter": "Arts Fighter",
+  "attack-assassin": "Attack Assassin", "arts-assassin": "Arts Assassin",
+  "attack-support": "Attack Support", "arts-support": "Arts Support",
+  // Specialists are the units without SP.
+  "attack-specialist": "Attack Specialist",
+} as const;
+export type Job = keyof typeof JOBS;
+
+/** Where a unit stands best: the two rows that meet the enemy, or the two behind them. */
+export const LINES = { front: "Frontline", back: "Backline" } as const;
+export const lineOf = ({ range }: Pick<UnitDef, "range">): keyof typeof LINES => (range > 2 ? "back" : "front");
+/** The row it stands best in, from the front. A fighter with some reach stands behind the first. */
+export const rowOf = ({ range }: Pick<UnitDef, "range">): number => (range > 2 ? 3 : range > 1 ? 1 : 0);
 
 export type SpriteSource = "aceship" | "fexli" | "arkmodels";
+
+/** What a unit starts with at one star and cost 1, before items. */
+export type RoleStats = {
+  hp: number;
+  attack: number;
+  speed: number;
+  armor: number;
+  resist: number;
+  maxSp: number;
+  sp: number;
+};
+
+export const TAKEN_BY = ["augment", "takedowns"] as const;
 
 export type UnitDef = {
   id: string;
   name: string;
   cost: Cost;
   traits: string[];
+  /** Which stats it starts from. Players see its `job` instead. */
   role: Role;
+  job: Job;
   range: number;
-  sprite: { source: SpriteSource; asset: string };
+  /** `attack` names the clip for ordinary attacks, where the usual choice is wrong. */
+  sprite: { source: SpriteSource; asset: string; attack?: string };
+  /** Replaces some of the role's stats. */
+  stats?: Partial<RoleStats>;
+  skill: {
+    /** Which entry of SKILLS it runs. */
+    code: string;
+    name: string;
+    /** Replaces some of that entry's numbers. */
+    numbers: Record<string, number>;
+    clips: SkillClips;
+    /** Which look of its recipe it has, when that is not named after the code. */
+    look?: string;
+  };
+  /** The skills a unit added in the editor can pick from. The others have theirs in choices.ts. */
+  choices?: { look: string; name: string; clips: SkillClips }[];
+  /** Descriptions written in the editor, by the look of the skill. Braces hold numbers. */
+  texts?: Record<string, string>;
   /** Fills in for a unit that has no combat sprite. */
   standInFor?: string;
+  /** The unit this is a form of. Only that one is sold. */
+  formOf?: string;
+  /** How a form is taken: with a hero augment, or once its unit has enough takedowns. Without it, the owner chooses the form. */
+  takenBy?: (typeof TAKEN_BY)[number];
+  /** The battle effects of a unit added in the editor. The others have theirs in recipes.ts. */
+  effects?: Recipe;
 };
 
 export type TraitDef = {
   id: string;
   name: string;
+  /** Where a unit is from, or what it does in a fight wherever it is from. */
+  kind: "origin" | "class";
   /** Unit counts at which the trait levels up. Empty when not designed yet. */
   tiers: number[];
+  /** What each level does. Braces hold numbers. */
   effects: string[];
-  /** Whether the effect changes combat. The rest are waiting for numbers. */
-  live: boolean;
+  /** Which entry of TRAIT_CODE it runs. Without one it only counts units. */
+  code?: string;
+  /** Each number at each level. */
+  numbers?: Record<string, number[]>;
+  /** Its symbol in the art repositories. The first traits have theirs in art.ts. */
+  icon?: { from: "aceship" | "fexli"; source: string };
 };
 
-export const TRAITS: TraitDef[] = [
-  {
-    id: "ursus",
-    name: "Ursus",
-    tiers: [2, 4, 6, 8, 10],
-    effects: [
-      "Dethroning: the highest-health enemy becomes a revolutionary target and takes more damage.",
-      "Ignition: every third hit burns. When a target dies, the next highest-health enemy is marked.",
-      "Bloodshed: one more target. Damage to targets splashes one tile.",
-      "Silence: every third hit on a target grants 2 seconds of invisibility.",
-      "Shattering: every enemy is a target. Defeating one speeds up the whole team.",
-    ],
-    live: false,
-  },
-  { id: "kazdel", name: "Kazdel", tiers: [2, 4, 6, 8, 10], effects: [], live: false },
-  { id: "sui", name: "Sui", tiers: [3, 6, 9], effects: [], live: false },
-  {
-    id: "laterano",
-    name: "Laterano",
-    tiers: [2, 4, 6, 8, 10],
-    effects: [
-      "Gain two Marks of Empathy. Holders gain bonuses that fit their role.",
-      "Marks of Empathy are 20% stronger.",
-      "Gain another Mark of Empathy.",
-      "When a holder dies, the remaining holders become heroic.",
-      "The Law Beckons.",
-    ],
-    live: false,
-  },
-  { id: "yan", name: "Yan", tiers: [3, 6, 9], effects: [], live: false },
-  {
-    id: "abyssal",
-    name: "Abyssal Hunters",
-    tiers: [2, 3, 4],
-    effects: [
-      "Select a Hunter's Tool.",
-      "Select another Hunter's Tool.",
-      "Your Hunter's Tools are improved.",
-    ],
-    live: false,
-  },
-  {
-    id: "karlan",
-    name: "Karlan",
-    tiers: [3, 4, 5],
-    effects: [
-      "Collect Silver Shards from losses and takedowns. Double down or cash out at each breakpoint.",
-      "Gain more Silver Shards per loss.",
-      "Gain more Silver Shards per loss.",
-    ],
-    live: false,
-  },
-  {
-    id: "marksman",
-    name: "Marksman",
-    tiers: [2, 4, 6],
-    effects: [
-      "Marksmen gain 10% attack damage and deal 20% more damage to tanks.",
-      "Marksmen gain 25% attack damage and deal 20% more damage to tanks.",
-      "Marksmen gain 50% attack damage and deal 20% more damage to tanks.",
-    ],
-    live: true,
-  },
-  {
-    id: "vanguard",
-    name: "Vanguard",
-    tiers: [2, 4, 6],
-    effects: [
-      "Your units gain a 5% max health shield below half health. Vanguards gain double.",
-      "Your units gain a 10% max health shield below half health. Vanguards gain double.",
-      "Your units gain a 15% max health shield below half health. Vanguards gain double.",
-    ],
-    live: true,
-  },
-  { id: "brawler", name: "Brawler", tiers: [], effects: [], live: false },
-  { id: "caster", name: "Caster", tiers: [], effects: [], live: false },
-  { id: "farmer", name: "Farmer", tiers: [], effects: [], live: false },
-];
+export type SetData = { units: UnitDef[]; traits: TraitDef[] };
 
-const unit = (
-  id: string,
-  name: string,
-  cost: Cost,
-  traits: string[],
-  role: Role,
-  range: number,
-  source: SpriteSource,
-  asset: string,
-  standInFor?: string,
-): UnitDef => ({
-  id,
-  name,
-  cost,
-  traits,
-  role,
-  range,
-  sprite: { source, asset },
-  ...(standInFor ? { standInFor } : {}),
-});
-
-export const UNITS: UnitDef[] = [
-  // Ursus
-  unit("talulah", "Talulah", 5, ["ursus"], "fighter", 1, "fexli", "char_4247_oxi"),
-  unit("patriot", "Patriot", 4, ["ursus"], "tank", 1, "arkmodels", "1506_patrt"),
-  unit("raidian", "Raidian", 3, ["ursus"], "support", 3, "fexli", "char_4195_radian"),
-  unit("frostnova", "FrostNova", 3, ["ursus"], "caster", 4, "arkmodels", "1505_frstar"),
-  unit("crownslayer", "Crownslayer", 2, ["ursus"], "assassin", 1, "fexli", "char_1502_crosly"),
-  unit("faust", "Faust", 2, ["ursus", "marksman"], "marksman", 4, "arkmodels", "1508_faust"),
-  unit("zima", "Zima", 1, ["ursus"], "fighter", 1, "aceship", "char_115_headbr"),
-  unit("mephisto", "Mephisto", 1, ["ursus"], "healer", 4, "arkmodels", "1507_mephi"),
-  // Kazdel
-  unit("theresa", "Theresa", 5, ["kazdel"], "caster", 4, "arkmodels", "3006_tersia"),
-  unit("theresis", "Theresis", 4, ["kazdel"], "fighter", 1, "arkmodels", "1276_telex"),
-  unit("closure", "Closure", 2, ["kazdel"], "support", 3, "fexli", "char_4228_closur"),
-  unit("logos", "Logos", 3, ["kazdel"], "caster", 4, "fexli", "char_4133_logos"),
-  unit("warfarin", "Warfarin", 3, ["kazdel"], "healer", 4, "aceship", "char_171_bldsk"),
-  unit("mudrock", "Mudrock", 3, ["kazdel"], "tank", 1, "aceship", "char_311_mudrok"),
-  unit("ines", "Ines", 2, ["kazdel"], "assassin", 1, "fexli", "char_4087_ines"),
-  unit("w", "W", 1, ["kazdel"], "marksman", 4, "aceship", "char_113_cqbw"),
-  unit("hoederer", "Hoederer", 2, ["kazdel"], "fighter", 1, "fexli", "char_4088_hodrer"),
-  unit("damazti", "Damazti Cluster", 1, ["kazdel"], "tank", 1, "arkmodels", "1541_wdslms"),
-  unit("nightingale", "Nightingale", 2, ["kazdel"], "healer", 4, "aceship", "char_179_cgbird"),
-  unit("stormeye", "Stormeye", 1, ["kazdel"], "marksman", 4, "aceship", "char_511_asnipe"),
-  // Sui. Every cost in this group is a placeholder.
-  unit("shu", "Shu", 4, ["sui", "farmer"], "tank", 1, "fexli", "char_2025_shu"),
-  unit("dusk", "Dusk", 3, ["sui"], "caster", 4, "aceship", "char_2015_dusk"),
-  unit("nian", "Nian", 2, ["sui"], "tank", 1, "aceship", "char_2014_nian"),
-  unit("wang", "Wang", 4, ["sui"], "assassin", 1, "fexli", "char_2027_wang"),
-  unit("shuo", "Chongyue", 5, ["sui"], "fighter", 1, "fexli", "char_2024_chyue"),
-  unit("ling", "Ling", 4, ["sui"], "caster", 4, "aceship", "char_2023_ling"),
-  unit("yu", "Yu", 3, ["sui"], "tank", 1, "fexli", "char_2026_yu"),
-  unit("zuole", "Zuo Le", 1, ["sui"], "fighter", 1, "fexli", "char_4121_zuole", "Jie"),
-  unit("leizi", "Leizi", 2, ["sui"], "caster", 4, "aceship", "char_306_leizi", "Jun"),
-  // Laterano
-  unit("lemuen", "Lemuen", 4, ["laterano", "marksman"], "marksman", 5, "fexli", "char_4193_lemuen"),
-  unit("exusiai", "Exusiai", 1, ["laterano", "marksman"], "marksman", 4, "aceship", "char_103_angel"),
-  unit("miksaparato", "Sankta Miksaparato", 5, ["laterano", "vanguard"], "tank", 1, "fexli", "char_4194_rmixer"),
-  unit("enforcer", "Enforcer", 3, ["laterano", "caster"], "caster", 3, "aceship", "char_4036_forcer"),
-  unit("executor", "Executor", 1, ["laterano", "brawler"], "fighter", 2, "aceship", "char_279_excu"),
-  unit("andoain", "Andoain", 4, ["laterano", "brawler"], "fighter", 2, "arkmodels", "1527_martyr"),
-  unit("insider", "Insider", 3, ["laterano"], "marksman", 4, "fexli", "char_498_inside"),
-  unit("mostima", "Mostima", 2, ["laterano"], "caster", 4, "aceship", "char_213_mostma"),
-  // Yan. Costs other than Ch'en and Hoshiguma are placeholders.
-  unit("chen", "Ch'en", 5, ["yan"], "fighter", 1, "aceship", "char_010_chen"),
-  unit("lin", "Lin", 3, ["yan"], "caster", 3, "fexli", "char_4080_lin"),
-  unit("swire", "Swire", 2, ["yan"], "fighter", 1, "aceship", "char_308_swire"),
-  unit("waaifu", "Waai Fu", 1, ["yan"], "assassin", 1, "aceship", "char_243_waaifu"),
-  unit("jaye", "Jaye", 1, ["yan"], "assassin", 1, "aceship", "char_272_strong"),
-  unit("hoshiguma", "Hoshiguma", 4, ["yan", "vanguard"], "tank", 1, "aceship", "char_136_hsguma"),
-  // Abyssal Hunters
-  unit("gladiia", "Gladiia", 5, ["abyssal"], "assassin", 1, "aceship", "char_474_glady"),
-  unit("ulpianus", "Ulpianus", 4, ["abyssal"], "tank", 1, "fexli", "char_4145_ulpia"),
-  unit("skadi", "Skadi", 2, ["abyssal"], "fighter", 1, "aceship", "char_263_skadi"),
-  unit("specter", "Specter", 1, ["abyssal"], "fighter", 1, "aceship", "char_143_ghost"),
-  // Karlan
-  unit("silverash", "SilverAsh", 4, ["karlan"], "fighter", 2, "aceship", "char_172_svrash"),
-  unit("cliffheart", "Cliffheart", 3, ["karlan"], "assassin", 2, "aceship", "char_173_slchan"),
-  unit("pramanix", "Pramanix", 3, ["karlan"], "support", 4, "aceship", "char_174_slbell"),
-  unit("gnosis", "Gnosis", 2, ["karlan"], "caster", 4, "aceship", "char_206_gnosis"),
-  unit("degenbrecher", "Degenbrecher", 1, ["karlan"], "fighter", 1, "fexli", "char_4116_blkkgt"),
-];
+const { units, traits } = set as unknown as SetData;
+/** Everyone who can fight, forms included. */
+export const ALL_UNITS = [...units];
+/** The units the shop sells. */
+export const UNITS = units.filter(({ formOf }) => !formOf);
+export const TRAITS = [...traits];
 
 export type NpcDef = {
   id: string;
@@ -207,6 +117,8 @@ export type NpcDef = {
   armor: number;
   resist: number;
   range: number;
+  /** Its attacks are arts, not physical. */
+  arts?: true;
 };
 
 const npc = (
@@ -221,7 +133,19 @@ const npc = (
   range: number,
 ): NpcDef => ({ id, name, asset, hp, damage, attackSpeed, armor, resist, range });
 
+/** Rises from the Soul Furnace for six Kazdel units, with the strength of the sacrifice. */
+export const FURNACE_THERESA: NpcDef = { ...npc("furnace-theresa", "Theresa", "3006_tersia", 1, 0, 0.7, 0, 0, 4), arts: true };
+
+/** Fights beside Blacksteel, which gives it its strength. One for each breakpoint. */
+export const SUITS: readonly NpcDef[] = [
+  npc("suit-lypa", "Experimental Power Armor", "1254_lypa", 1, 0, 0.6, 0, 0, 1),
+  npc("suit-lyacpa", "R-11 Assault Power Armor", "1256_lyacpa", 1, 0, 0.6, 0, 0, 1),
+  npc("suit-lybgpa", "R-31 Heavy Power Armor", "1255_lybgpa", 1, 0, 0.6, 0, 0, 1),
+];
+
 export const NPCS: NpcDef[] = [
+  ...SUITS,
+  FURNACE_THERESA,
   npc("slug", "Originium Slug", "1007_slime", 260, 16, 0.6, 0, 0, 1),
   npc("slug-alpha", "Originium Slug α", "1007_slime_2", 340, 20, 0.6, 5, 0, 1),
   npc("hound", "Hound", "1000_gopro", 320, 26, 0.9, 0, 0, 1),
@@ -238,15 +162,41 @@ export const NPCS: NpcDef[] = [
   npc("winters-scar", "FrostNova, 'Winter's Scar'", "1510_frstar2", 11000, 330, 0.75, 70, 80, 4),
 ];
 
-export const UNIT_BY_ID = new Map(UNITS.map((item) => [item.id, item]));
-export const NPC_BY_ID = new Map(NPCS.map((item) => [item.id, item]));
+/** Fights beside nine Sui units, which give it its strength. Its sprite comes from your install with the battle effects. */
+export const SUI: NpcDef = npc("sui-beast", "Sui", "1526_sfsui", 1, 0, 0.6, 0, 0, 1);
+
+export const UNIT_BY_ID = new Map(ALL_UNITS.map((item) => [item.id, item]));
+export const NPC_BY_ID = new Map([...NPCS, SUI].map((item) => [item.id, item]));
 export const TRAIT_BY_ID = new Map(TRAITS.map((item) => [item.id, item]));
+
+/** Puts another set in place of the file's. The set editor does this to show a change before it is saved. */
+export function replaceSet({ units, traits }: SetData): void {
+  ALL_UNITS.splice(0, ALL_UNITS.length, ...units);
+  UNITS.splice(0, UNITS.length, ...units.filter(({ formOf }) => !formOf));
+  TRAITS.splice(0, TRAITS.length, ...traits);
+  UNIT_BY_ID.clear();
+  TRAIT_BY_ID.clear();
+  for (const unit of units) UNIT_BY_ID.set(unit.id, unit);
+  for (const trait of traits) TRAIT_BY_ID.set(trait.id, trait);
+}
 
 export function unitDef(id: string): UnitDef {
   const def = UNIT_BY_ID.get(id);
   if (!def) throw new Error(`Unknown unit: ${id}`);
   return def;
 }
+
+/** The unit a form belongs to, or the unit itself. The shop, the pool and copies go by this. */
+export const baseOf = (id: string): string => UNIT_BY_ID.get(id)?.formOf ?? id;
+
+/** The forms its owner chooses from. Empty for nearly every unit. */
+export const formsOf = (id: string): UnitDef[] => ALL_UNITS.filter(({ formOf, takenBy }) => formOf === id && !takenBy);
+const takenForm = (way: UnitDef["takenBy"]) => (id: string): UnitDef | undefined =>
+  ALL_UNITS.find(({ formOf, takenBy }) => takenBy === way && formOf === baseOf(id));
+/** The form that a hero augment gives a unit, if there is one. `id` may be any form of it. */
+export const heroOf = takenForm("augment");
+/** The form that a unit turns into once it has enough takedowns. */
+export const evolutionOf = takenForm("takedowns");
 
 export function npcDef(id: string): NpcDef {
   const def = NPC_BY_ID.get(id);

@@ -1,21 +1,13 @@
-// Every official image the interface and arenas use, and where it comes from.
-// The download script and the interface share this list.
-import { ARENA_BY_TRAIT, ARENA_IDS, ARENAS } from "./arenas.ts";
-import { COMPONENTS } from "./game/items.ts";
-import { NPCS, TRAITS, UNITS, type Role } from "./game/set.ts";
+// Which official image the interface shows for each thing in the game.
+import { ARENA_BY_TRAIT } from "./arenas.ts";
+import type { Taken } from "./game/augments/list.ts";
+import { emblemOf, lentOf } from "./game/items.ts";
+import { TRAIT_BY_ID, TRAITS, type Role, type TraitDef } from "./game/set.ts";
+import type { Repository } from "./repository.ts";
 
-export type ArtKind = "arena" | "emblem" | "portrait" | "npc" | "player" | "trait" | "class" | "item" | "ui";
-export type ArtFile = { file: string; from: "fexli" | "aceship"; source: string };
+export type ArtKind = "arena" | "emblem" | "portrait" | "npc" | "player" | "trait" | "class" | "material" | "ui" | "prop";
 
-/** Units without an official portrait use their official square icon. */
-const ICON_ONLY: Record<string, string> = {
-  talulah: "avatar/ASSISTANT/char_4247_oxi",
-  frostnova: "avatar/ASSISTANT/char_1505_frstar",
-  closure: "avatar/ASSISTANT/char_4228_closur",
-  wang: "avatar/ASSISTANT/char_2027_wang",
-};
-
-const TRAIT_ICON: Record<string, [ArtFile["from"], string]> = {
+export const TRAIT_ICON: Record<string, [Repository, string]> = {
   marksman: ["aceship", "classes/class_sniper"],
   vanguard: ["aceship", "classes/class_vanguard"],
   caster: ["aceship", "classes/class_caster"],
@@ -32,50 +24,33 @@ export const CLASS_BY_ROLE: Record<Role, string> = {
   support: "supporter",
 };
 
-const ITEM_ICON: Record<string, string> = {
-  steel: "MTL_SL_IRON3",
-  bow: "MTL_SL_PG2",
-  rod: "MTL_DIAMOND_SHD",
-  sugar: "MTL_SL_STRG3",
-  rock: "MTL_SL_G3",
-  polymer: "MTL_SL_RUSH3",
-  kohl: "MTL_SL_ALCOHOL1",
-  device: "MTL_SL_BOSS3",
-};
-
-/** In seat order. The first seat is the person playing. */
-const PLAYER_ICON = [
-  "002_amiya", "003_kalts", "4065_judge", "197_poca", "264_f12yin", "017_huang", "102_texas", "362_saga",
-];
-
-const file = (kind: ArtKind, id: string | number, from: ArtFile["from"], source: string): ArtFile => ({
-  file: `${kind}/${id}.png`,
-  from,
-  source: `${source}.png`,
-});
-
-export const ART: ArtFile[] = [
-  ...ARENA_IDS.flatMap((id) => [
-    file("arena", id, "fexli", `avgs/bg/${ARENAS[id].backdrop}`),
-    file("emblem", id, "fexli", `camplogo/${ARENAS[id].emblem}`),
-  ]),
-  ...UNITS.map(({ id, sprite }) =>
-    file("portrait", id, "fexli",
-      ICON_ONLY[id] ?? (sprite.source === "arkmodels" ? `enemy/enemy_${sprite.asset}` : `charpor/${sprite.asset}_1`)),
-  ),
-  ...NPCS.map(({ id, asset }) => file("npc", id, "fexli", `enemy/enemy_${asset}`)),
-  ...PLAYER_ICON.map((asset, seat) => file("player", seat, "fexli", `avatar/ASSISTANT/char_${asset}`)),
-  ...Object.entries(TRAIT_ICON).map(([id, [from, source]]) => file("trait", id, from, source)),
-  ...Object.values(CLASS_BY_ROLE).map((name) => file("class", name, "aceship", `classes/class_${name}`)),
-  ...COMPONENTS.map(({ id }) => file("item", id, "fexli", `items/${ITEM_ICON[id]}`)),
-  file("ui", "lmd", "fexli", "items/GOLD"),
-  file("ui", "exp", "fexli", "items/EXP_PLAYER"),
-];
-
 export const artUrl = (kind: ArtKind, id: string | number) => `/set/art/${kind}/${id}.png`;
 
-/** A white symbol for a trait: its faction emblem, class icon or our own drawing. */
+/** An item without a face of its own: an emblem, or what a trait lends, which are drawn for this project. */
+export function itemUrl(id: string): string {
+  const trait = emblemOf({ parts: [id] });
+  if (trait) return traitIcon(trait);
+  return lentOf({ parts: [id] }) ? `/icons/${id}.svg` : artUrl("material", id);
+}
+
+/** Augments that come in a version for each trait, whose symbol they show. */
+export const OF_A_TRAIT = ["crest", "crown", "sworn-kin"];
+
+/** A white symbol for an augment, drawn for this project or its trait's. */
+export const augmentIcon = ({ id, version }: Pick<Taken, "id" | "version">): string =>
+  OF_A_TRAIT.includes(id) && version ? traitIcon(version) : `/icons/augment/${id}.svg`;
+
+/** The scenery behind a unit whose own art has gaps: its faction's arena. */
+export const homeUrl = (traits: readonly string[]) =>
+  artUrl("arena", traits.map((trait) => ARENA_BY_TRAIT.get(trait)).find((home) => home) ?? "rhodes");
+
+/** Where a chosen icon is saved. Its name says which picture it is, so a new choice never shows the old one. */
+export const iconFile = ({ from, source }: NonNullable<TraitDef["icon"]>) => `${from}-${source.replace(/\//g, "-")}`;
+
+/** A white symbol for a trait: the one chosen for it, its faction emblem, class icon or our own drawing. */
 export function traitIcon(id: string): string {
+  const icon = TRAIT_BY_ID.get(id)?.icon;
+  if (icon) return artUrl("trait", iconFile(icon));
   const home = ARENA_BY_TRAIT.get(id);
   if (home) return artUrl("emblem", home);
   return TRAIT_ICON[id] ? artUrl("trait", id) : `/icons/${id}.svg`;

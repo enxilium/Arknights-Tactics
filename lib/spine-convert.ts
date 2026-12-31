@@ -40,6 +40,8 @@ export type ClipSet = {
   attack: string | null;
   skill: string | null;
   die: string | null;
+  /** How it arrives on the board. The game's enemies have none. */
+  deploy: string | null;
 };
 
 const first = (names: string[], patterns: RegExp[]): string | null => {
@@ -49,6 +51,29 @@ const first = (names: string[], patterns: RegExp[]): string | null => {
   }
   return null;
 };
+
+/**
+ * Some rigs make one bone copy another and add a little scale. The runtime adds
+ * the same amount however small the sprite is drawn, so at board size that part
+ * grows many times over. This shrinks the amount along with the sprite.
+ */
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+export function fitCopiedScale(spine: any): void {
+  const copy = spine.TransformConstraint.prototype;
+  for (const method of ["applyAbsoluteWorld", "applyRelativeWorld"]) {
+    const plain = copy[method];
+    copy[method] = function () {
+      const { data, target } = this;
+      const { offsetScaleX, offsetScaleY } = data;
+      const size = Math.abs(target.skeleton.scaleY);
+      data.offsetScaleX = offsetScaleX * size;
+      data.offsetScaleY = offsetScaleY * size;
+      plain.call(this);
+      data.offsetScaleX = offsetScaleX;
+      data.offsetScaleY = offsetScaleY;
+    };
+  }
+}
 
 /** Whether a unit is off screen halfway through a clip. */
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
@@ -63,16 +88,102 @@ export function hidesUnit(spine: any, data: any, name: string, duration: number)
   return shown.length <= 3;
 }
 
-/** Finds the clips a unit needs. Names vary by operator, so this goes by pattern. */
-export function chooseClips(clips: ClipInfo[]): ClipSet {
+/** How far a hidden part must sit from its place to count as parked, in skeleton units. */
+const PARKED = 100;
+/** How far a part may swing outside the way between two poses. A unit is about 420 tall. */
+const SWING = 240;
+
+/** A clip at one moment, in seconds. */
+export type Moment = { name: string; time: number };
+
+/**
+ * Whether one clip can blend into another over `mix` seconds. Two things spoil a blend.
+ * Some rigs hold two copies of the body and keep the one not in use far off to the side,
+ * so a clip that swaps them would show the new one sliding in. And between poses that are
+ * far apart, a weapon can whip round the wrong way. Such clips look better cut.
+ */
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+export function canBlend(spine: any, data: any, from: Moment, to: Moment, mix: number): boolean {
+  const skeleton = new spine.Skeleton(data);
+  const skin = skinToWear(data);
+  if (skin) skeleton.setSkin(skin);
+  /** The corners of each part on show. */
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+  const parts = (state: any): (Float32Array | null)[] => {
+    state.apply(skeleton);
+    skeleton.updateWorldTransform();
+    /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+    return skeleton.slots.map((slot: any) => {
+      const part = slot.getAttachment();
+      if (!part || slot.color.a <= 0.1) return null;
+      const mesh = part.worldVerticesLength;
+      if (!mesh && !part.offset) return null;
+      const corners = new Float32Array(mesh || 8);
+      if (mesh) part.computeWorldVertices(slot, 0, mesh, corners, 0, 2);
+      else part.computeWorldVertices(slot.bone, corners, 0, 2);
+      return corners;
+    });
+  };
+  const alone = ({ name, time }: Moment) => {
+    skeleton.setToSetupPose();
+    const state = new spine.AnimationState(new spine.AnimationStateData(data));
+    state.setAnimation(0, name, false).trackTime = time;
+    return parts(state);
+  };
+  const states = new spine.AnimationStateData(data);
+  states.defaultMix = mix;
+  const start = alone(from);
+  for (const share of [0.25, 0.5, 0.75]) {
+    const goal = alone({ name: to.name, time: to.time + share * mix });
+    skeleton.setToSetupPose();
+    const state = new spine.AnimationState(states);
+    state.setAnimation(0, from.name, false).trackTime = from.time;
+    state.apply(skeleton);
+    state.setAnimation(0, to.name, false).trackTime = to.time;
+    state.apply(skeleton);
+    state.update(share * mix);
+    let [shown, parked] = [0, 0];
+    for (const [index, now] of parts(state).entries()) {
+      const [was, end] = [start[index], goal[index]];
+      if (!now || !end || end.length !== now.length) continue;
+      shown++;
+      if (!was) {
+        if (furthest(now, end, end) > PARKED) parked++;
+      } else if (was.length === now.length && furthest(now, was, end) > SWING) return false;
+    }
+    if (parked > shown / 4) return false;
+  }
+  return true;
+}
+
+/** How far the corners of a part get from the straight way between two places. */
+function furthest(now: Float32Array, from: Float32Array, to: Float32Array): number {
+  let most = 0;
+  for (let index = 0; index < now.length; index += 2) {
+    const [x, y] = [to[index] - from[index], to[index + 1] - from[index + 1]];
+    const [aside, up] = [now[index] - from[index], now[index + 1] - from[index + 1]];
+    const length = x * x + y * y;
+    const along = length ? Math.max(0, Math.min(1, (aside * x + up * y) / length)) : 0;
+    most = Math.max(most, Math.hypot(aside - along * x, up - along * y));
+  }
+  return most;
+}
+
+/** Finds the clips a unit needs. Names vary by operator, so this goes by pattern, unless told the attack. */
+export function chooseClips(clips: ClipInfo[], wanted?: string): ClipSet {
   let names = clips.map((clip) => clip.name);
   // Some units keep a second form whose clips share a prefix. Use the form that can attack.
   if (names.includes("2_Attack") && !names.includes("Attack"))
     names = names.filter((name) => name.startsWith("2_"));
+  // Bosses letter theirs, and begin in the first. One that comes back has no clip for falling in it, but slumps first.
+  const bosses = names.includes("A_Attack") && !names.includes("Attack");
+  const slump = bosses ? names.find((name) => name === "Revive_Begin") : undefined;
+  if (bosses) names = names.filter((name) => name.startsWith("A_"));
   const hits = new Set(clips.filter((clip) => clip.hits.length).map((clip) => clip.name));
-  const form = "^(?:2_)?";
+  const form = "^(?:2_|A_)?";
   const at = (body: string) => new RegExp(`${form}${body}$`);
   const attack =
+    names.find((name) => name === wanted) ??
     first(names, [at("Attack"), at("Attack_Loop"), at("Attack_?1"), at("Attack_A"), at("Attack_1_A"), at("Combat")]) ??
     first(names.filter((name) => hits.has(name) && !/Down|End/.test(name)), [/^Skill/]) ??
     first(names, [at("Skill")]);
@@ -86,6 +197,7 @@ export function chooseClips(clips: ClipInfo[]): ClipSet {
     move: first(names, [at("Move"), at("Move_Loop"), at("Move_?1"), at("Run_Loop")]),
     attack,
     skill: skill && hits.has(skill) ? skill : attack,
-    die: first(names, [at("Die"), at("Die_Begin")]),
+    die: first(names, [at("Die"), at("Die_Begin")]) ?? slump ?? null,
+    deploy: first(names, [at("Start")]),
   };
 }

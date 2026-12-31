@@ -1,32 +1,32 @@
 # Skill effects: design
 
-Status: awaiting approval. Date: 2026-12-24.
+Status: approved. Date: 2026-12-24, revised the same day after reading the game's own files.
 
 "My call" marks a decision made in this document rather than by the project owner.
 
 ## Intent
 
-The imported Spine files animate the operators but contain almost none of what leaves their bodies: projectiles, slashes, blasts, zones, auras. An auto battler needs those so players can see who hit whom, with what, and why a fight was won.
+The sprites animate the operators but contain almost none of what leaves their bodies: projectiles, slashes, blasts, zones, auras. Players need those to see who hit whom, with what, and why a fight was won.
 
-This design adds a small library of reusable effect pieces. Each skill combines pieces in a short data file called a **recipe**. Skills that should look special use original Arknights textures inside the same pieces.
+The game's original effects are imported whole from the owner's own Arknights install and played on the board. A short **recipe** per unit says which effect plays at which moment.
 
 ## Goals
 
-- Every basic attack and skill has a clear source, path and result on the board.
-- Adding an ordinary skill's visuals means writing data, not rendering code.
-- The game looks complete with no extracted game art. Game art is an upgrade, never a requirement.
-- Effects match the operators' existing attack timing and weapon positions.
+- Every basic attack and ability has a clear source, path and result on the board.
+- Covering another unit means writing a recipe, not rendering code.
+- The game stays complete without imported effects. They are an upgrade, never a requirement.
+- Combat decides, effects only draw.
 
 ## Non-goals
 
-- The full battle simulation, traits, items, shop, economy or set roster.
+- Real abilities. Each role still uses its stand-in, and only recipes change when real ones arrive.
 - Sound.
-- Reproducing original effects exactly, including Unity particle systems, shaders and 3D meshes.
+- Matching the original exactly. Heat-haze distortion, lights and rim shading are left out.
 - Hosting or distributing extracted art.
 
 ## Failure conditions
 
-- Effects decide gameplay, so a dropped frame changes who wins.
+- A dropped frame changes who wins.
 - Twenty units casting at once turns the board into noise.
 - Each new skill needs custom code.
 
@@ -34,173 +34,124 @@ This design adds a small library of reusable effect pieces. Each skill combines 
 
 | Approach | Trade-off |
 |---|---|
-| Effect recipes only | Fastest and most consistent, but signature skills may look generic. |
-| **Recipes + game art (chosen by the owner)** | Same system, with original textures where they matter. Needs files from the owner's game install and manual matching per skill. |
-| Bake original effects in Unity to sprite sheets | Closest to the source, but the most work per skill, large files, and moving targets still need custom handling. |
+| Recipes over our own effects, with game images matched by hand | The first design. Works without the game, but every skill needs manual matching and still looks approximate. |
+| **Recipes over whole imported effects (chosen by the owner)** | Timing, colour, size and movement come from the game. Needs a reader for the game's files and a particle player. |
+| Bake effects in Unity to sprite sheets | Closest to the source, but large files, and beams and projectiles still need custom handling. |
 
-## What the current assets provide
+## What the game files provide
 
-Measured on the nine downloaded outfits.
+Measured on the owner's install.
 
 | Finding | Consequence |
 |---|---|
-| Attack clips carry `OnAttack` markers. Exusiai: 0.30s. Ch'en's third skill: 11 markers. | Markers drive launch and hit timing. |
-| Six front views have a muzzle point, and the names differ (`F_Muzzle`, `Attack_Muzzle_Up`, `F_L_Muzzle`). Castle-3 has one in front but not in back. | Launch points are mapped per outfit and view, with a fallback. |
-| Looping skills for Saria and Skadi have no markers. | Combat data supplies their tick times. |
-| Exusiai has one attack clip with one marker, but her skills fire 3 to 5 shots. | Combat data supplies shot count and spacing. |
-| Back views can lack skill clips. Saria has 5 attack and skill clips in front, 2 in back. Skadi's outfit has no back view. | A cast uses the front view when the back view lacks its clip. |
-| Combat views have no walking clip. Base views have `Move` but no attacks. | Walking units swap to the base view. The board design owns this, and the renderer must allow the swap. |
+| 45 of 52 units match an effect file by name, `talr` is probably Talulah, and FrostNova can use Winter's Scar. Raidian's file holds no attack effects. | 46 units have effects. Exusiai, Theresa, Theresis, Damazti, Andoain and Raidian need the built-in ones. |
+| Effects are named by moment: `attack_01_start`, `_trail`, `_hit`, `_buff`, `_range`. | A recipe is mostly a list of names. |
+| Every effect stores where it appears, whether it flips with facing, and its delay. | Placement is read, not guessed. |
+| Half of all effects have 5 particle systems or fewer and 90% have 13 or fewer. One of Degenbrecher's has 302. | Cheap to simulate, with a limit for the outliers. |
+| Four in five systems are flat images. The rest are meshes. | One small textured-triangle renderer covers both. |
+| Afterimages, blast clouds and dissolves are moved by animation clips. | The importer converts clips too. |
+| Shaders are alpha blend, additive, and either with a dissolve mask. | One shader program covers them. Newer ones also slide, ripple and take colours from a ramp: see [the skill choice design](2026-12-25-skill-choice-design.md). |
 
 ## How it fits together
 
 ```text
-imported clips ──> timing data ──> COMBAT ──> cues ──> RECIPE ──> pieces ──> BOARD RENDERER
-(markers, lengths)               (decides)  (facts)   (looks)               (draws)
-                                                          ^
-                                         textures: standard set or game art
+game install --> IMPORTER --> public/set/effects (ignored by Git)
+                                      |
+COMBAT --> cues --> RECIPE --> EFFECT PLAYER --> board
 ```
 
-Information flows one way. Nothing on the right can affect combat.
+### 1. Importer
 
-### 1. Timing data
+`npm run effects` reads the install and writes one JSON file per unit plus PNG textures. It only reads the game's folder. The path defaults to the known location and can be given as an argument. It is written in this project's own TypeScript with no new packages (my call).
 
-The importer reads each clip's length and `OnAttack` times once and stores them in the outfit's `manifest.json`, along with the names of muzzle bones per view. Combat reads this file and never loads a skeleton. Older imports gain the data without downloading again, following the existing manifest upgrade path.
+It keeps only effects that recipes name. Textures are shared between effects. A unit that fails is reported and skipped.
 
-Attack speed scales a clip and its markers together.
+### 2. Combat
 
-### 2. Combat cues
-
-Combat runs in fixed steps and emits a list of facts. For this work a small scripted stand-in emits the same cues; the real battle simulation replaces it later.
+Ranged attacks now travel. Range 1 still lands at once.
 
 | Cue | Contents |
 |---|---|
-| `cast` | caster, skill, clip, speed, target |
-| `launch` | id, caster, skill, target unit or tile, launch time, arrival time |
-| `hit` | launch id if any, source, target, amount, kind (physical, arts, true, heal) |
-| `zone` | id, centre, radius in tiles, start or end; ticks arrive as `hit` cues |
-| `status` | unit, name, start or end |
-| `link` | id, two units, start or end |
-| `summon` | id, tile, kind, start or end |
-| `interrupt` | caster, skill |
+| `launch` | shot, source, target, attack or ability, flight time |
+| `land` | shot (none for blows struck by hand), source, target, attack or ability. Sent before its `hit` cues |
 
-Rules:
-
-- **Combat owns shot count, spacing, travel time, area and ticks.** They affect damage, so they are never in a recipe.
-- **Arrival time is fixed at launch**, from distance and the skill's projectile speed. The visual homes toward a moving target and lands at that time.
-- If the target dies first, the visual continues to its last position and fades.
-- `interrupt` stops anything still attached to the caster. Projectiles already launched continue.
+- Projectile speed is one number in the rules: 10 tiles a second, at least 0.1 seconds (my call).
+- Damage is worked out from the attacker's stats at launch and applied on arrival. It lands even if the attacker has died.
+- If the target dies first, the shot is lost, but a caster's blast still goes off where the target stood.
+- SP from attacking is gained at launch.
+- Damaging abilities travel the same way. Shields and heals stay instant.
 
 ### 3. Recipes
 
-One data file per operator, with one entry for the basic attack and one per skill. A recipe maps cues to pieces and sets only looks: piece, texture, colour, size, anchor and fade.
+One row per unit and enemy, with an attack and a skill. Enemies have no ability, so they have no skill:
 
-```ts
-"skchr_angel_3": {
-  launch: { piece: "projectile", texture: "tracer", tint: "gold", from: "muzzle", to: "chest" },
-  hit:    { piece: "burst", texture: "spark", tint: "gold", size: 0.4 },
-}
-```
-
-Anchors are `muzzle`, `weapon`, `chest`, `feet`, `overhead` and `tile`. An outfit file maps `muzzle` and `weapon` to bone names per view. A missing bone falls back to `chest`, calculated from the unit's idle bounds.
-
-### 4. The ten pieces
-
-| Piece | Used for |
+| Field | Meaning |
 |---|---|
-| Projectile | bullets, arrows, arts bolts; optional trail |
-| Lob | grenades and mines, on an arc with a ground shadow |
-| Beam | continuous line between two points |
-| Slash | melee arcs and line cuts |
-| Burst | muzzle flash, impact, explosion, heal pop |
-| Zone | ground areas such as fields and sticky liquid |
-| Aura | glow or ring attached to a unit |
-| Link | tether or chain between units |
-| Status | looping mark above or on a unit: stun, sleep, slow, bomb |
-| Summon | appearance, idle and removal of a placed object |
+| `start` | plays on the attacker, either in time with the animation or as the blow lands. It can sit on the weapon |
+| `trail` | flies from attacker to target |
+| `hit` | plays on the target when it lands |
+| `flurry` | several hits in quick succession for one landing |
+| `aura` | plays on the target for a set time |
+| `scale` | draws `hit` larger or smaller than the game does |
 
-On paper, these cover all 24 skills of the eight downloaded operators that have skills. A skill that truly needs new code adds a new piece that any recipe can use.
+A row can also set the colour of the built-in effects it falls back on, and can name a built-in effect itself.
 
-### 5. Board renderer
+Whatever a recipe leaves out comes from the role's built-in effects, tinted by damage type: a tracer or bolt, a slash, a spark and a heal.
 
-One canvas draws everything, using the Spine 3.8 runtime already in the project.
+### 4. Effect player
 
-- **One Spine runtime.** 3.5 files are decoded by the existing legacy decoder, then converted to the 3.8 data format. A trial over 24 skeletons, 202 clips and 10,278 frames matched the original runtime in bone positions, mesh shapes, draw order, visibility, attachments and events. The conversion turns `skins` into a list, spreads curve arrays into four fields, and removes `curve: "linear"`. Keeping that last value corrupts poses.
-- **No new graphics library (my call).** The vendored runtime already batches textured shapes and supports additive blending. The official PixiJS v8 runtime targets Spine 4.2.
-- **Draw order:** ground zones and shadows, units sorted by depth, projectiles and bursts, then status marks and numbers.
-- Damage and healing numbers are drawn by the renderer directly from `hit` cues, not by recipes.
-- Effect time follows combat time, so pause and speed controls affect both.
+- Positions are 3D in the original, seen from 30 degrees. The player projects them to the board with one tile as one unit.
+- Shots and muzzle flashes start at the weapon's own point in the sprite, when it has one.
+- Ground effects draw under units. Everything else draws over them.
+- A looping effect used for a single moment stops after 0.8 seconds (my call).
+- Effects follow fight time, so they stop when the fight is not being watched and never pile up.
+- Randomness is the player's own and never touches combat.
 
-The existing `/data` workshop player stays as it is.
+### 5. Readability
 
-### 6. Game art
+- Basic attack hits are drawn at 80% size, so abilities stand out.
+- Healing keeps its reserved green number. Damage effects never use healing art, even when the original unit is a medic.
+- **Limit (my call):** 2,500 particles. When full, new basic-attack effects are skipped first.
 
-Extraction happens outside the app. The owner unpacks bundles from their own game install with an existing tool, then adds chosen images to `public/effects/`, which is ignored by Git. The app never downloads game bundles.
-
-An index file lists each texture:
-
-```json
-{ "id": "chen-red-slash", "file": "chen/slash.png", "columns": 4, "rows": 2, "fps": 24, "blend": "add", "fallback": "slash" }
-```
-
-- Every game texture names a fallback from the standard set. If the file is missing, the fallback is drawn.
-- The standard set is about 12 simple greyscale shapes made for this project and tinted by recipes. It is committed.
-- Unity meshes and particle settings are ignored. Movement comes from our pieces.
-- Extracted art keeps its original owners' rights, as the README already states for sprites.
-
-### 7. Readability
-
-- **Two weights:** basic attacks are small and end within 0.3s of the hit. Skills may be larger and last longer.
-- **Colour has a job:** operator colour for attacks, one reserved green for healing, and one reserved colour per status.
-- Zone edges match the true gameplay radius. Decoration may not extend past it.
-- Enemy zones use a distinct edge pattern as well as colour.
-- **Budget (my call):** at most 1,500 effect sprites. When full, basic attack trails and sparks go first. Zones, status marks and skill projectiles are never dropped.
-- A reduced effects setting removes flashes and trails.
-
-### 8. When something is missing
+### 6. When something is missing
 
 | Problem | Behaviour |
 |---|---|
-| Skill has no recipe | Default projectile or slash based on range, with a development warning |
-| Texture missing | Named fallback |
-| Anchor bone missing | `chest` |
-| Skeleton fails to load | Placeholder marker; combat continues |
-| Late or duplicate cue | Ignored safely by id |
+| Effects never imported | Built-in effects |
+| Recipe names an effect that did not import | Built-in effect for that moment |
+| Texture still loading | That layer is skipped until ready |
 
-## First version
+## Coverage
 
-A test stage at `/stage` with a small board, target dummies, and controls for skill, speed, pause and reduced effects. It proves three different kinds of skill:
+Ch'en, W and Nightingale came first, to prove the approach:
 
-| Skill | Combat data | What the player sees |
+| Unit | Attack | Ability |
 |---|---|---|
-| Exusiai, Overloading Mode | 5 shots, 0.06s apart, starting at the 0.30s marker | Five gold tracers from the muzzle, each with a small spark |
-| Ch'en, Shadowless | 10 slashes on the first 10 markers; stun on the tenth | Red cuts on the target from changing angles, a heavier final cut, then a stun mark |
-| Saria, Calcification | Zone for the skill's length, 1s ticks | Pulsing field on the ground, green heal pops on allies, slow marks on enemies |
+| Ch'en | sword slash and spark | Shadowless: five of its ten afterimage cuts, at three quarters of their size. All ten hid the target (my call) |
+| W | grenade with smoke, then a blast | King of Hearts. Her stand-in ability fires one shot, which fits this better than D12's delayed bombs (my call) |
+| Nightingale | staff glow, blue bolt | her healing crosses, and Arts Shield's dome over the ally she heals |
 
-The clip for Shadowless has 11 markers and the description says 10 slashes. The unused eleventh is my call. Spacing and tick rates are starting values for tuning.
+The owner then asked for the whole roster. All 50 units and 14 enemies have recipes, and the recipes themselves are the list of what each one uses. Choices that apply across them (my calls):
 
-Work happens in three steps, each usable alone:
+- Units without a fitting effect of their own keep the built-in one, in their colour.
+- Healers strike with the built-in spark, because their own hits are healing effects.
+- Miksaparato's shields are left out. They need the 3D scene to cut them to shape, and show as squares here.
 
-1. Timing data, the single-runtime loader and the shared board renderer.
-2. The pieces, recipes and scripted cues, with the three skills using the standard set.
-3. A game art trial on Ch'en only, comparing both versions side by side. **This step needs the owner's extracted files.** Its result decides how many other skills get the same treatment.
+Sanctuary's field was tried and dropped: it covers most of the board in square tiles, while her stand-in heals one ally (my call).
 
 ## Testing
 
-- **Conversion:** compare converted poses with the legacy runtime using small synthetic skeletons, since real assets are not committed. An optional check covers any locally imported outfits. Non-finite numbers must fail.
-- **Cues:** the same input always gives the same cue list, and changing or removing recipes does not alter it.
-- **Pieces:** projectiles arrive on time for moving, dead and out-of-range targets; interrupts clean up; nothing remains after a fight.
-- **Recipes:** every named piece, anchor and texture exists, and every game texture has a fallback.
-- **Visual:** check the three skills on the stage at 1x and 2x speed, mirrored, paused, and with game art removed.
-- **Load:** 20 units attacking and casting at 60 frames per second on the owner's Mac.
+- **Reader:** synthetic compressed blocks and textures, since game files are not committed.
+- **Combat:** shots arrive on time, are lost with their target, land after their shooter's death, and fights stay repeatable.
+- **Player:** particle counts, lifetimes and cleanup from fixed data; nothing remains after an effect ends.
+- **Recipes:** every unit and enemy has one, and every name is a game effect or a built-in one.
+- **Visual:** every unit's attack and ability in real fights, magnified, plus a sample facing the other way and a full board.
+- **Balance:** the relic simulation before and after travelling shots.
 
 ## Risks
 
 | Risk | Response |
 |---|---|
-| The conversion trial compared numbers, not pixels, and covered 8 of 433 outfits (the ninth is already 3.8). Spine 3.6 and 3.7 are untested. | Check visually in step 1. Test each outfit when it joins the set. |
-| Nobody on this project has extracted an effect yet, and textures may look poor without their Unity shaders. | Step 3 is a one-operator trial. The standard set remains complete. |
-| Many skills may need hand tuning. | The stage reloads recipes on save. |
-
-## Left to the builder
-
-File layout, internal names, shape drawing, pooling, and exact easing and sizes, within the rules above.
+| Effects look wrong without the original shaders. | Three units first, then each of the rest checked close up. |
+| A game update changes the files. | The importer reports what it cannot read. Imported copies keep working. |
+| Rights | Extracted art stays its owners' property, stays out of Git and is not distributed. |

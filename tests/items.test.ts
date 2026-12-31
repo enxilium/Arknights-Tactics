@@ -1,275 +1,90 @@
+// What modules that are always on do in a fight, and items across a match.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Fight, STEP, unitStats, type Cue, type Entrant, type Fighter } from "../lib/game/combat.ts";
-import { Game } from "../lib/game/game.ts";
+import { Fight, STEP, unitStats } from "../lib/game/combat.ts";
+import type { Taken } from "../lib/game/augments/list.ts";
+import type { Giver } from "../lib/game/augments/match.ts";
+import { Game, type Player } from "../lib/game/game.ts";
+import { layOut } from "../lib/game/lungmen.ts";
+import { CHESTS } from "../lib/game/ursus.ts";
 import { playBotAction } from "../lib/game/bot.ts";
 import { Rng } from "../lib/game/rng.ts";
-import { COMPONENTS, itemName, itemPower, itemStats, relicOf, suits, type Item } from "../lib/game/items.ts";
-import { RELICS, type Power } from "../lib/game/relics.ts";
-
-const make = (id: string, uid = 0): Item => {
-  const relic = RELICS.find((entry) => entry.id === id);
-  assert.ok(relic, `no relic called ${id}`);
-  return { uid, parts: [...relic.parts] };
-};
-
-test("every pair of components makes its own relic", () => {
-  assert.equal(RELICS.length, 36);
-  for (const key of ["id", "name", "icon", "text"] as const)
-    assert.equal(new Set(RELICS.map((relic) => relic[key])).size, 36, key);
-  const made = new Set<string>();
-  for (const a of COMPONENTS)
-    for (const b of COMPONENTS) {
-      const there = relicOf({ uid: 0, parts: [a.id, b.id] })!;
-      assert.equal(there, relicOf({ uid: 0, parts: [b.id, a.id] }));
-      made.add(there.id);
-    }
-  assert.equal(made.size, 36);
-  for (const { text } of RELICS) assert.doesNotMatch(text, /[{}]|undefined|NaN/);
-});
-
-test("a relic keeps both components' stats and has its own name", () => {
-  assert.deepEqual(itemStats(make("bedrock")), { hp: 220 });
-  assert.deepEqual(itemStats(make("scope")), { attack: 0.12, crit: 0.25 });
-  assert.equal(itemName(make("scope")), "Scout's Scope");
-  assert.equal(itemName({ uid: 0, parts: ["sugar"] }), "Sugar Pack");
-});
+import { UNITS } from "../lib/game/set.ts";
+import { COMPONENTS, itemPower, moduleOf, type Item } from "../lib/game/items.ts";
+import { MARK_THREE, MARK_TWO } from "../lib/game/modules.ts";
+import { bench, exactly as near, make, unit } from "./stage.ts";
 
 test("copies add up, but effects on other units do not", () => {
-  assert.equal(itemPower([make("scope"), make("scope")]).reach, 2 * itemPower([make("scope")]).reach);
-  for (const [id, key] of [["razor", "physicalTaken"], ["wyrdmask", "soften"], ["antiriot", "artsTaken"], ["pulse", "tideSlow"]] as const)
-    assert.equal(itemPower([make(id), make(id)])[key], itemPower([make(id)])[key], id);
-  assert.equal(itemPower([make("branding")]).growth, 0);
-  assert.ok(itemPower([{ ...make("branding"), defeats: 5 }]).growth > 0);
-});
-
-test("items know which roles they suit", () => {
-  assert.ok(suits(make("lament"), "caster") && !suits(make("lament"), "tank"));
-  assert.ok(suits(make("cane"), "marksman") && !suits(make("cane"), "healer"));
-  assert.ok(suits({ uid: 0, parts: ["rock"] }, "tank") && !suits({ uid: 0, parts: ["rock"] }, "caster"));
+  const twice = (id: string) => itemPower([make(id), make(id)]);
+  assert.equal(twice("blood-circuit").leech, 2 * itemPower([make("blood-circuit")]).leech);
+  for (const [id, key] of [["ion-emitter", "thinResist"], ["dampening-field", "thinArmor"], ["tide-relay", "tideSp"]] as const)
+    assert.equal(twice(id)[key], itemPower([make(id)])[key], id);
 });
 
 // ---- Powers in combat -----------------------------------------------------
 
-const unit = (defId: string, tile: number, relics: string[] = [], more: Partial<Entrant> = {}): Entrant => ({
-  uid: tile,
-  defId,
-  star: 1,
-  tile,
-  items: relics.map((id, index) => make(id, index)),
-  ...more,
-});
-const power = (id: string) => RELICS.find((relic) => relic.id === id)!.power as Power;
-const near = (actual: number, expected: number, message?: string) =>
-  assert.ok(Math.abs(actual - expected) < 1e-6 * Math.max(1, Math.abs(expected)), `${message ?? ""} ${actual} is not ${expected}`);
-
-/** Reaches into a fight to set up one exact moment. */
-type Bench = {
-  damage(source: Fighter, target: Fighter, raw: number, type: "physical" | "arts", crit: boolean, via: string): boolean;
-  heal(source: Fighter, target: Fighter, raw: number): void;
-  strike(self: Fighter, target: number): void;
-  useAbility(self: Fighter, target: number): void;
-  refreshAll(): void;
-  pass(self: Fighter): void;
-};
-function bench(home: Entrant[], away: Entrant[], seed = 1) {
-  const fight = new Fight(home, away, seed);
-  const inside = fight as unknown as Bench;
-  const [me] = fight.fighters;
-  const foes = fight.fighters.filter((fighter) => fighter.side === 1);
-  /** Health and shield lost to one hit. */
-  const hit = (source: Fighter, target: Fighter, raw: number, type: "physical" | "arts", via = "attack") => {
-    const before = target.hp + target.shield;
-    inside.damage(source, target, raw, type, false, via);
-    return before - target.hp - target.shield;
-  };
-  return { fight, inside, me, foe: foes[0], foes, hit };
-}
-const avoided = (cues: Cue[]) => cues.filter((cue) => cue.kind === "avoid").length;
+const power = (id: string) => itemPower([make(id)]);
 // Tile 3 of each side touches tile 3 of the other.
 const FOE = unit("damazti", 3);
 
 test("permanent bonuses show in a unit's stats", () => {
   const plain = unitStats("zima", 1, []);
-  const bedrock = unitStats("zima", 1, [make("bedrock")]);
-  assert.equal(bedrock.hp, Math.round((plain.hp + 220) * (1 + power("bedrock").hp)));
-  near(bedrock.attack, plain.attack * (1 + power("bedrock").atk));
-  near(bedrock.power, plain.power * (1 + power("bedrock").atk));
-  near(bedrock.armor, plain.armor * (1 + power("bedrock").armor));
-  const attack = (id: string) => unitStats(id, 1, [make("blade")]).attack / unitStats(id, 1, []).attack;
-  near(attack("zima"), 1.24 + power("blade").meleeAtk);
-  near(attack("exusiai"), 1.24 + power("blade").rangedAtk);
-  const grown = unitStats("zima", 1, [{ ...make("branding"), defeats: 10 }]);
-  near(grown.attack / plain.attack, 1 + 10 * power("branding").growth);
-  near(grown.speed / plain.speed, 1 + 10 * power("branding").growth);
-  assert.equal(unitStats("mostima", 1, [make("check")]).mana, 40);
-  assert.equal(unitStats("mostima", 1, [make("juice")]).manaRegen, 2 + power("juice").manaRegen);
+  const worn = (id: string) => unitStats("zima", 1, [make(id)]);
+  assert.equal(worn("heavy-chassis").hp, Math.round((plain.hp + 180) * (1 + power("heavy-chassis").hp)));
+  near(worn("twin-blades").attack, plain.attack * (1.24 + power("twin-blades").attack));
+  near(worn("crown-furnace").power, plain.power * (1.4 + power("crown-furnace").arts));
+  assert.equal(worn("crown-furnace").attack, plain.attack);
+  assert.equal(unitStats("mostima", 1, [make("opening-guard")]).sp, 10 + power("opening-guard").startSp);
 });
 
-test("bonuses follow how many enemies attack the holder", () => {
-  const ratio = (id: string, attackers: number, stat: "attack" | "speed" | "armor") => {
-    const { inside, me, foes } = bench([unit("zima", 3, [id])], [unit("damazti", 3), unit("jaye", 2), unit("specter", 4)]);
-    const before = me[stat];
-    foes.forEach((foe, index) => (foe.target = index < attackers ? me.id : -1));
-    inside.refreshAll();
-    return me[stat] / before;
-  };
-  assert.deepEqual([0, 2].map((count) => ratio("ribbon", count, "attack")), [1, 1]);
-  assert.ok(ratio("ribbon", 1, "attack") > 1.3);
-  assert.equal(ratio("pauldron", 1, "armor"), 1);
-  for (const stat of ["attack", "armor"] as const) near(ratio("pauldron", 2, stat), 1.4, stat);
-  assert.equal(ratio("glove", 1, "speed"), 1);
-  assert.ok(ratio("glove", 3, "speed") > 1.2);
+test("Blood Circuit heals its holder, and what is left over hits the nearest enemy", () => {
+  const { inside, me, foe, hit } = bench([unit("zima", 3, ["blood-circuit"])], [FOE]);
+  me.hp = 100;
+  const dealt = hit(me, foe, 100, "physical");
+  near(me.hp, 100 + dealt * power("blood-circuit").leech);
+  me.hp = me.maxHp;
+  const before = foe.hp;
+  inside.heal(me, me, 100);
+  near(before - foe.hp, (100 * 100) / (100 + foe.resist));
 });
 
-test("bonuses follow health, time, gold, allies and distance", () => {
-  const worn = (id: string, more: Partial<Entrant> = {}, allies: Entrant[] = []) =>
-    bench([unit("zima", 3, [id], more), ...allies], [FOE]);
-  const base = unitStats("zima", 1, []);
-  let { inside, me } = worn("agent");
-  const calm = me.speed;
-  me.hp = me.maxHp * 0.3;
-  inside.refreshAll();
-  near(me.speed - calm, base.speed * power("agent").lowSpeed);
-  ({ inside, me } = worn("paste"));
-  const full = me.attack;
-  me.hp = me.maxHp / 2;
-  inside.refreshAll();
-  near(full - me.attack, (base.attack * power("paste").highAtk) / 2);
-
-  const speed = (gold: number) => worn("chalice", { gold }).me.speed;
-  near(speed(39) - speed(9), 3 * base.speed * power("chalice").goldSpeed);
-  assert.equal(speed(50), speed(400));
-  near(worn("torch", {}, [unit("jaye", 2), unit("specter", 4)]).me.speed - worn("torch").me.speed,
-    2 * base.speed * power("torch").kinSpeed);
-
-  const late = worn("offspring");
-  const armor = late.me.armor;
-  late.fight.time = 8;
-  late.inside.refreshAll();
-  near(late.me.armor - armor, power("offspring").lateArmor);
-
-  const tulip = bench([unit("mostima", 24, ["tulip"])], [FOE]);
-  const start = tulip.me.power;
-  tulip.me.calm = 30;
-  tulip.inside.refreshAll();
-  near(tulip.me.power - start, unitStats("mostima", 1, []).power * power("tulip").buildAtk * 10);
-
-  const hitAt = (tile: number) => {
-    const scope = bench([unit("exusiai", tile, ["scope"])], [FOE]);
-    return scope.hit(scope.me, scope.foe, 100, "physical");
-  };
-  near(hitAt(17) / hitAt(3), 1 + 2 * power("scope").reach);
+test("healing past full health does nothing without a module for it", () => {
+  const { inside, me, foe } = bench([unit("zima", 3, ["siphon-guard"])], [FOE]);
+  inside.heal(me, me, 100);
+  assert.deepEqual([foe.hp, me.shield], [foe.maxHp, 0]);
 });
 
-test("damage relics raise the right damage", () => {
-  const ratio = (id: string, type: "physical" | "arts") => {
-    const [plain, armed] = [[], [id]].map((relics) => bench([unit("exusiai", 3, relics)], [FOE]));
-    return armed.hit(armed.me, armed.foe, 100, type) / plain.hit(plain.me, plain.foe, 100, type);
+test("Tempo Drive restores SP with each attack", () => {
+  const gained = (worn: string[]) => {
+    const { inside, me, foe } = bench([unit("exusiai", 24, worn)], [FOE]);
+    inside.strike(me, foe.id);
+    return me.sp;
   };
-  near(ratio("avenger", "physical"), 1 + power("avenger").physical);
-  assert.equal(ratio("avenger", "arts"), 1);
-  near(ratio("lament", "arts"), 1 + power("lament").arts);
-  assert.equal(ratio("lament", "physical"), 1);
+  assert.equal(gained(["tempo-drive"]) - gained([]), power("tempo-drive").attackSp);
 });
 
-test("Rusted Razor marks enemies for everyone, and two do not stack", () => {
-  const second = (relics: string[]) => {
-    const { me, foe, hit, fight } = bench([unit("exusiai", 24, relics), unit("w", 25)], [FOE]);
-    const ally = fight.fighters[1];
-    const first = hit(ally, foe, 100, "physical");
-    hit(me, foe, 10, "physical");
-    return hit(ally, foe, 100, "physical") / first;
-  };
-  near(second(["razor"]), 1 + power("razor").physicalTaken);
-  near(second(["razor", "razor"]), 1 + power("razor").physicalTaken);
-});
-
-test("nearby effects reach 2 tiles and do not stack", () => {
-  const soft = (tile: number, copies: number) => {
-    const { me, foe, hit } = bench([unit("mudrock", 3, Array(copies).fill("wyrdmask"))], [unit("exusiai", tile)]);
-    return hit(foe, me, 100, "physical");
-  };
-  near(soft(3, 1) / soft(24, 1), 1 - power("wyrdmask").soften);
-  assert.equal(soft(3, 1), soft(3, 2));
-  const arts = (copies: number) => {
-    const { fight, foe, hit } = bench([unit("mudrock", 3, Array(copies).fill("antiriot")), unit("mostima", 24)], [FOE]);
-    return hit(fight.fighters[1], foe, 100, "arts");
-  };
-  near(arts(1) / arts(0), 1 + power("antiriot").artsTaken);
-  assert.equal(arts(1), arts(2));
-  const tide = (copies: number) =>
-    bench([unit("closure", 3, Array(copies).fill("pulse")), unit("zima", 2)], [FOE]).fight.fighters.map((f) => f.speed);
-  const [, ally, enemy] = tide(1).map((value, index) => value / tide(0)[index]);
-  near(ally, 1 + power("pulse").tideSpeed);
-  near(enemy, 1 - power("pulse").tideSlow);
-  assert.deepEqual(tide(1), tide(2));
-});
-
-test("taking damage gives mana, speed and returns armor as damage", () => {
-  const manaFrom = (relics: string[]) => {
-    const { me, foe, hit } = bench([unit("mudrock", 3, relics)], [FOE]);
-    const before = me.mana;
-    hit(foe, me, 1, "arts");
-    return me.mana - before;
-  };
-  assert.ok(Math.abs(manaFrom(["unleashings"]) - manaFrom([]) - power("unleashings").hurtMana) < 0.05);
-  const husk = bench([unit("zima", 3, ["husk"])], [FOE]);
-  const calm = husk.me.speed;
-  husk.hit(husk.foe, husk.me, 1, "physical");
-  husk.inside.refreshAll();
-  assert.ok(husk.me.speed > calm);
-  const spikes = bench([unit("mudrock", 3, ["spikes"])], [FOE]);
-  spikes.hit(spikes.foe, spikes.me, 50, "physical");
-  near(spikes.foe.maxHp - spikes.foe.hp, (100 * spikes.me.armor * power("spikes").thorns) / (100 + spikes.foe.resist));
-  const lost = spikes.foe.hp;
-  spikes.hit(spikes.foe, spikes.me, 50, "physical", "ability");
-  assert.equal(spikes.foe.hp, lost, "abilities are not attacks");
-});
-
-test("blocks and dodges stop hits, stuns and debuffs", () => {
-  const shell = bench([unit("mudrock", 3, ["finshell"])], [unit("closure", 3)]);
-  const { blocks } = power("finshell");
-  for (let count = 0; count < blocks; count++) assert.equal(shell.hit(shell.foe, shell.me, 100, "arts"), 0);
-  assert.equal(avoided(shell.fight.cues), blocks);
-  assert.ok(shell.hit(shell.foe, shell.me, 100, "arts") > 0);
-
-  const brooch = bench([unit("zima", 3, ["brooch"])], [unit("closure", 3)]);
-  for (let count = 0; count < power("brooch").abilityDodges; count++) {
-    brooch.inside.useAbility(brooch.foe, brooch.me.id);
-    assert.deepEqual([brooch.me.hp, brooch.me.stunned], [brooch.me.maxHp, 0]);
+test("Killing Edge and Precision Lens let abilities crit, and crits hurt more", () => {
+  for (const id of ["killing-edge", "precision-lens"]) {
+    const crits = (worn: string[]) => {
+      const { fight, me, foe, skill } = bench([unit("mostima", 3, worn)], [FOE]);
+      me.crit = 1;
+      skill(me, foe);
+      return fight.cues.filter((cue) => cue.kind === "hit" && cue.source === me.id && cue.type !== "heal" && cue.crit).length;
+    };
+    assert.equal(crits([]), 0);
+    assert.ok(crits([id]) > 0, id);
+    const struck = (worn: string[]) => {
+      const { inside, me, foe } = bench([unit("exusiai", 3, worn)], [FOE]);
+      me.crit = 1;
+      inside.strike(me, foe.id);
+      for (let step = 0; step < 20; step++) inside.fly();
+      return (foe.maxHp - foe.hp) / me.attack;
+    };
+    near(struck([id]) / struck([]), (1.4 + power(id).critDamage) / 1.4, id);
   }
-  brooch.inside.useAbility(brooch.foe, brooch.me.id);
-  assert.ok(brooch.me.stunned > 0);
-
-  const { fight, me, foe, hit } = bench([unit("zima", 3, ["glove", "glove", "glove"])], [FOE]);
-  me.crowded = true;
-  for (let count = 0; count < 2000; count++) {
-    me.hp = me.maxHp;
-    hit(foe, me, 1, "physical");
-  }
-  const rate = avoided(fight.cues) / 2000;
-  assert.ok(rate > 0.45 && rate < 0.55, `dodged ${rate}, and the cap is half`);
 });
 
-test("a dodge gives Glorious Kazimierz its ATK", () => {
-  const { fight, inside, me, foe, hit } = bench([unit("zima", 3, ["kazimierz"])], [FOE]);
-  const calm = me.attack;
-  while (!avoided(fight.cues)) hit(foe, me, 1, "physical");
-  inside.refreshAll();
-  near(me.attack - calm, unitStats("zima", 1, []).attack * power("kazimierz").dodgeAtk);
-});
-
-test("healing relics heal, shield and overflow", () => {
-  const plate = bench([unit("mudrock", 3, ["woodplate"])], [FOE]);
-  near(plate.me.shield, plate.me.maxHp * power("woodplate").shield);
-
-  const hymnoi = bench([unit("mudrock", 3, ["hymnoi"])], [unit("damazti", 24)]);
-  hymnoi.me.hp = 100;
-  hymnoi.foe.stunned = 9;
-  for (let step = 0; step < 1 / STEP; step++) hymnoi.fight.step();
-  near(hymnoi.me.hp, 100 + hymnoi.me.maxHp * power("hymnoi").regen);
-
+test("Lifeline Pump strengthens healing given and received", () => {
   const mended = (healer: string[], patient: string[]) => {
     const { fight, inside, me } = bench([unit("nightingale", 24, healer), unit("mudrock", 3, patient)], [FOE]);
     const tank = fight.fighters[1];
@@ -278,53 +93,63 @@ test("healing relics heal, shield and overflow", () => {
     return tank.hp - 10;
   };
   assert.equal(mended([], []), 100);
-  near(mended(["feast"], []), 100 * (1 + power("feast").mending));
-  near(mended([], ["feast"]), 100 * (1 + power("feast").mending));
-
-  const cane = bench([unit("zima", 3, ["cane"])], [FOE]);
-  cane.me.hp = 100;
-  const dealt = cane.hit(cane.me, cane.foe, 100, "physical");
-  near(cane.me.hp, 100 + dealt * power("cane").leech);
-  cane.me.hp = cane.me.maxHp;
-  const before = cane.foe.hp;
-  cane.inside.heal(cane.me, cane.me, 100);
-  near(before - cane.foe.hp, (100 * 100) / (100 + cane.foe.resist));
+  near(mended(["lifeline-pump"], []), 100 * (1 + power("lifeline-pump").mending));
+  near(mended([], ["lifeline-pump"]), 100 * (1 + power("lifeline-pump").mending));
 });
 
-test("mana relics", () => {
-  const gained = (relics: string[]) => {
-    const { inside, me, foe } = bench([unit("exusiai", 24, relics)], [FOE]);
-    inside.strike(me, foe.id);
-    return me.mana;
-  };
-  assert.equal(gained(["bloodbath"]) - gained([]), power("bloodbath").attackMana);
-  const { fight, me } = bench([unit("mostima", 24, ["clotheskaz"])], [unit("mudrock", 24, [], { star: 3 })]);
-  me.mana = me.maxMana;
-  while (!me.casts) fight.step();
-  assert.ok(me.mana >= me.maxMana * power("clotheskaz").refill);
+test("Null Mantle heals every second", () => {
+  const { fight, me, foe } = bench([unit("mudrock", 3, ["null-mantle"])], [unit("damazti", 24)]);
+  me.hp = 100;
+  foe.stunned = 9;
+  for (let step = 0; step < 1 / STEP; step++) fight.step();
+  near(me.hp, 100 + me.maxHp * power("null-mantle").regen);
 });
 
-test("Devotion fires with every attack and healing ability", () => {
-  for (const [id, act] of [["exusiai", "strike"], ["nightingale", "useAbility"]] as const) {
-    const { fight, inside, me, foe } = bench([unit(id, 3, ["devotion"])], [FOE]);
-    inside[act](me, foe.id);
-    const bolts = fight.cues.filter((cue) => cue.kind === "hit" && cue.type === "arts");
-    assert.equal(bolts.length, 1, id);
+test("Spine Plating returns armor as damage for attacks, not for abilities", () => {
+  const { me, foe, hit } = bench([unit("mudrock", 3, ["spine-plating"])], [FOE]);
+  hit(foe, me, 50, "physical");
+  near(foe.maxHp - foe.hp, (100 * me.armor * power("spine-plating").thorns) / (100 + foe.resist));
+  const lost = foe.hp;
+  hit(foe, me, 50, "physical", "ability");
+  assert.equal(foe.hp, lost);
+});
+
+test("effects on units nearby reach as far as they say, and do not stack", () => {
+  for (const [id, stat, key] of [["ion-emitter", "resist", "thinResist"], ["dampening-field", "armor", "thinArmor"]] as const) {
+    const left = (tile: number, copies: number) => {
+      const { inside, foe } = bench([unit("mudrock", 3, Array(copies).fill(id))], [unit("hoshiguma", tile)]);
+      inside.refreshAll();
+      return foe[stat];
+    };
+    near(left(3, 1) / left(3, 0), 1 - power(id)[key], id);
+    assert.equal(left(3, 1), left(3, 2));
+    assert.equal(left(24, 1), left(24, 0));
   }
+  const tide = (copies: number, tile: number) => {
+    const { fight, inside } = bench([unit("closure", 3, Array(copies).fill("tide-relay")), unit("zima", tile)], [FOE]);
+    const ally = fight.fighters[1];
+    const before = ally.sp;
+    for (let step = 0; step < 1 / STEP; step++) inside.pass(ally);
+    return ally.sp - before;
+  };
+  near(tide(1, 2) - tide(0, 2), power("tide-relay").tideSp);
+  near(tide(1, 2), tide(2, 2));
+  near(tide(1, 24), tide(0, 24));
 });
 
-test("Peek into the Eternal Night drains its holder without defeating it", () => {
-  const { inside, me } = bench([unit("zima", 3, ["night"])], [FOE]);
-  assert.ok(me.attack > unitStats("zima", 1, []).attack);
-  for (let step = 0; step < 1 / STEP; step++) inside.pass(me);
-  near(me.maxHp - me.hp, me.maxHp * power("night").feverCost);
-  for (let step = 0; step < 5000; step++) inside.pass(me);
-  assert.ok(me.alive);
-  assert.equal(me.hp, 1);
+test("chances to dodge never add up to more than half", () => {
+  const { fight, me, foe, hit } = bench([unit("zima", 3)], [FOE]);
+  me.buffs.set("test", { left: 99, mods: { dodge: 0.9 } } as never);
+  for (let count = 0; count < 2000; count++) {
+    me.hp = me.maxHp;
+    hit(foe, me, 1, "physical");
+  }
+  const rate = fight.cues.filter((cue) => cue.kind === "avoid").length / 2000;
+  assert.ok(rate > 0.45 && rate < 0.55, `dodged ${rate}`);
 });
 
-test("two units can defeat each other through Hand of Spikes", () => {
-  const { fight, inside, me, foe } = bench([unit("zima", 3)], [unit("mudrock", 3, ["spikes"])]);
+test("two units can defeat each other through Spine Plating", () => {
+  const { fight, inside, me, foe } = bench([unit("zima", 3)], [unit("mudrock", 3, ["spine-plating"])]);
   me.hp = foe.hp = 1;
   me.crit = 0;
   inside.strike(me, foe.id);
@@ -334,17 +159,31 @@ test("two units can defeat each other through Hand of Spikes", () => {
   assert.deepEqual([me.defeats, foe.defeats], [1, 1]);
 });
 
-test("fights full of relics end, replay identically and stay in bounds", () => {
-  const units = ["mudrock", "zima", "jaye", "exusiai", "mostima", "nightingale", "closure"];
-  for (let seed = 0; seed < 40; seed++) {
+test("a unit that falls to Spine Plating mid-attack finishes the attack safely", () => {
+  for (const id of ["shu", "jaye", "ines", "hoederer", "lin"]) {
+    const { fight, inside, me, foe, skill } = bench([unit(id, 3)], [unit("mudrock", 3, ["spine-plating"], { star: 3 })]);
+    skill(me, foe);
+    inside.cast(me, foe);
+    while (me.using && !me.stance) inside.act(me);
+    me.hp = 1;
+    me.shield = 0;
+    inside.strike(me, foe.id);
+    fight.step();
+    assert.ok(fight.fighters.length === 2, id);
+  }
+});
+
+test("fights full of modules end, replay identically and stay in bounds", () => {
+  for (let seed = 0; seed < 104; seed++) {
+    const units = Array.from({ length: 7 }, (_, index) => UNITS[(seed * 5 + index * 9) % UNITS.length].id);
     const team = (shift: number) =>
       units.map((id, index) =>
-        unit(id, index < 3 ? index : 21 + index, [0, 1, 2].map((slot) => RELICS[(seed * 7 + index * 3 + slot + shift) % 36].id), { gold: 35 }));
+        unit(id, index < 3 ? index : 21 + index, [MARK_TWO[(seed * 7 + index * 3 + shift) % 36].id, MARK_TWO[(seed * 7 + index * 3 + 1 + shift) % 36].id, MARK_THREE[(seed + index + shift) % 14].id]));
     const fight = new Fight(team(0), team(11), seed);
     while (!fight.result) {
       fight.step();
       for (const f of fight.fighters) {
-        assert.ok(f.hp >= 0 && f.hp <= f.maxHp + 1e-6 && f.mana <= f.maxMana + 1e-6);
+        assert.ok(f.hp >= 0 && f.hp <= f.maxHp + 1e-6 && f.sp <= f.maxSp + 1e-6);
         assert.ok([f.hp, f.shield, f.attack, f.power, f.speed, f.armor, f.resist].every(Number.isFinite));
       }
     }
@@ -354,7 +193,7 @@ test("fights full of relics end, replay identically and stay in bounds", () => {
   }
 });
 
-// ---- Relics across a match ------------------------------------------------
+// ---- Items across a match --------------------------------------------------
 
 /** Gives the first player one strong unit on an otherwise empty board. */
 function hero(game: Game, id: string, items: Item[]) {
@@ -365,30 +204,20 @@ function hero(game: Game, id: string, items: Item[]) {
   return (me.board[3] = { uid: 9001, id, star: 3, items });
 }
 
-test("defeats pay gold and grow Hand of Branding", () => {
-  const run = (relics: string[], defeats: number) => {
+test("Skimmer pays for defeats, up to 3 for each copy", () => {
+  const run = (worn: string[], defeats: number) => {
     const game = new Game(4);
-    const unit = hero(game, "zima", relics.map((id, index) => make(id, 500 + index)));
+    hero(game, "zima", worn.map((id, index) => make(id, 500 + index)));
     while (game.phase !== "combat") game.skipPhase();
     const { fight } = game.matchOf(0)!.match;
     const before = game.players[0].gold;
     fight.fighters[0].defeats = defeats;
     fight.finish();
-    const total = fight.fighters[0].defeats;
     game.skipPhase();
-    return { game, unit, total, gold: game.players[0].gold - before };
+    return game.players[0].gold - before;
   };
-  const plain = run([], 9);
-  assert.equal(run(["snatcher"], 9).gold - plain.gold, 3);
-  assert.equal(run(["snatcher", "snatcher"], 9).gold - plain.gold, 6);
-
-  const { game, unit, total } = run(["branding", "scope"], 1);
-  assert.equal(unit.items[0].defeats, total);
-  assert.equal(unit.items[1].defeats, undefined);
-  assert.equal(run(["branding"], 50).unit.items[0].defeats, 20);
-  game.skipRound();
-  assert.ok(game.sell(game.players[0], { area: "board", index: 3 }));
-  assert.ok(game.players[0].items.find((item) => item.uid === 500)!.defeats! >= total, "selling keeps the count");
+  assert.equal(run(["skimmer"], 9) - run([], 9), 3);
+  assert.equal(run(["skimmer", "skimmer"], 9) - run([], 9), 6);
 });
 
 test("a copied board earns its owner nothing", () => {
@@ -401,7 +230,7 @@ test("a copied board earns its owner nothing", () => {
       ghosts++;
       const owner = game.players[match.away!];
       const own = game.matches.find((entry) => !entry.ghost && [entry.home, entry.away].includes(owner.id))!;
-      const tag = make("branding", 70_000 + ghosts);
+      const tag: Item = { uid: 70_000 + ghosts, parts: ["aid"] };
       const worn = owner.board.find((entry) => entry)!;
       worn.items = [tag];
       for (const { fight, side } of [{ fight: match.fight, side: 1 }, { fight: own.fight, side: own.home === owner.id ? 0 : 1 }]) {
@@ -419,6 +248,65 @@ test("a copied board earns its owner nothing", () => {
   assert.ok(ghosts > 0, "no copied board came up");
 });
 
+test("a bot fuses with a core once a unit has a Mark II for it, and keeps the core until then", () => {
+  /** What a bot is left with that fields one unit, after one thing it does. */
+  const after = (id: string, worn: Item[], loose: string[], phase: "planning" | "combat" = "planning") => {
+    const game = new Game(4);
+    const bot = game.players[1];
+    if (phase === "combat") game.skipPhase();
+    assert.equal(game.phase, phase);
+    bot.board.fill(null);
+    bot.bench.fill(null);
+    bot.shop.fill(null);
+    bot.gold = 0;
+    bot.board[24] = { uid: 1, id, star: 1, items: worn };
+    bot.items = loose.map((part, index) => ({ uid: 11 + index, parts: [part] }));
+    playBotAction(game, bot, new Rng(1));
+    return [bot.board[24]!.items, bot.items].map((items) => items.map(({ parts }) => parts.join("+")));
+  };
+  const blood = () => make("blood-circuit", 1);
+  for (const phase of ["planning", "combat"] as const)
+    assert.deepEqual(after("mostima", [make("spine-plating", 2), blood()], ["core", "crit"], phase), [["armor+armor", "final-aria"], []], phase);
+  // Nothing there makes a Mark III for a caster with it.
+  const kept = (worn: Item[], loose: string[], id = "mostima") => assert.ok(after(id, worn, loose).flat().includes("core"), loose.join());
+  kept([blood()], ["core", "attack"]);
+  kept([blood()], ["core"]);
+  kept([make("twin-blades", 1)], ["core", "crit"]);
+  kept([make("final-aria", 1), make("blood-circuit", 2)], ["core", "crit"]);
+  kept([blood()], ["core", "crit"], "mudrock");
+});
+
+test("no random reward is a Mark III, a core or a charged module", () => {
+  const plain = ({ parts }: Pick<Item, "parts">) => parts.every((id) => COMPONENTS.some((one) => one.id === id));
+  for (let seed = 0; seed < 200; seed++) {
+    const game = new Game(seed, { human: false });
+    const [me] = game.players;
+    me.items = [];
+    me.offers = [];
+    const inside = game as unknown as {
+      giver(player: Player, me: Taken): Giver;
+      spill(player: Player, chest: (typeof CHESTS)[number]): void;
+    };
+    const taken = { id: "made-to-order", count: 0 };
+    me.augments.push(taken);
+    const give = inside.giver(me, taken);
+    give.component();
+    give.pair(2);
+    give.module();
+    give.module({ with: "sp" });
+    give.pick("module", 5);
+    give.pick("component", 5);
+    for (const chest of CHESTS) inside.spill(me, chest);
+    const loot = me.orbs.flatMap(({ loot }) => (loot.kind === "component" ? [{ parts: [loot.id] as Item["parts"] }] : loot.kind === "module" ? [loot] : []));
+    const wares = [1, 2, 3].flatMap((level) => layOut(level, 6, game.pool, new Rng(seed), () => 0).wares)
+      .flatMap((ware) => (ware.kind === "component" ? [{ parts: [ware.id] as Item["parts"] }] : ware.kind === "module" ? [ware] : []));
+    assert.ok(loot.length > 3 && wares.length > 3);
+    for (const item of [...me.items, ...loot, ...wares]) assert.ok(plain(item), `seed ${seed}: ${item.parts.join("+")}`);
+    for (const offer of me.offers) if (offer.kind === "pick")
+      for (const id of offer.options) assert.ok([...COMPONENTS, ...MARK_TWO].some((one) => one.id === id), `seed ${seed}: ${id}`);
+  }
+});
+
 test("bots give items to units they suit", () => {
   for (let seed = 0; seed < 20; seed++) {
     const game = new Game(seed);
@@ -429,11 +317,12 @@ test("bots give items to units they suit", () => {
     bot.gold = 0;
     bot.board[3] = { uid: 1, id: "mudrock", star: 1, items: [] };
     bot.board[24] = { uid: 2, id: "mostima", star: 1, items: [] };
-    bot.items = [make("lament", 1), make("spikes", 2)];
+    bot.items = [make("crown-furnace", 1), make("spine-plating", 2)];
     const rng = new Rng(seed);
     for (let turn = 0; turn < 200 && bot.items.length; turn++) playBotAction(game, bot, rng);
     for (const unit of [...bot.board, ...bot.bench])
       for (const item of unit?.items ?? [])
-        assert.equal(relicOf(item)!.id, unit!.id === "mudrock" ? "spikes" : "lament");
+        assert.equal(moduleOf(item)!.id, unit!.id === "mudrock" ? "spine-plating" : "crown-furnace");
   }
 });
+

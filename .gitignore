@@ -1,6 +1,8 @@
 node_modules/
 .next/
 .cache/
+.wrangler/
+/out/
 public/operators/
 public/set/
 *.tsbuildinfo
