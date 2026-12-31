@@ -1,0 +1,1 @@
+{ "version": 1, "include": ["/api/lobby", "/api/lobby/*"], "exclude": [] }

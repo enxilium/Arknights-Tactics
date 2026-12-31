@@ -12,7 +12,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    // Extensions such as Dark Reader add attributes here before React loads.
+    <html lang="en" suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

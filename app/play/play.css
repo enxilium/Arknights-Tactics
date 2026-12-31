@@ -1,0 +1,3226 @@
+/* Spacing: 4 8 12 16 24 32 48. Type: 12 14 16 20 28 40 72.
+   --name (Oswald) names things, --figure (Montserrat, light) counts them,
+   --text (Roboto Condensed) explains them.
+   White paper is what matters now, blue is selected or pressable, orange-red is
+   the enemy. Everything else fades into the scene. */
+.game {
+  --ink: #1c1c1c;
+  --coal: #262626;
+  --night: #141414;
+  --shade: #141414d9;
+  --white: #ffffff;
+  --soft: #cfcfcf;
+  --dim: #9b9b9b;
+  --sheet: #f3f3f2;
+  --ash: #666666;
+  --rule: #ffffff40;
+  --act: #1793d1;
+  --press: #0f7ab0;
+  --star: #ffd91a;
+  --bad: #f0562b;
+  --neon: #e0559c;
+  --health: #4fa8f2;
+  --sp: #a3d13c;
+  --rounds: #e88a48;
+  /* Ten item slots fit between the top bar and the shop at any height. */
+  --slot: clamp(24px, calc((100vh - 132px - var(--shop)) / 10), 48px);
+  /* A shop card keeps its shape as the window narrows. camera.ts leaves the same room. */
+  --card: clamp(124px, min(17.2vh, (100vw - 280px) * 0.144), 156px);
+  --shop: calc(var(--card) + 56px);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  min-width: 1080px;
+  color: var(--white);
+  font: 400 14px/1.35 var(--text), "Arial Narrow", Arial, sans-serif;
+  background: var(--night);
+  /* The client's own, which has one shape for everything. Browsers drop larger ones near the window's edge. */
+  cursor: image-set(url("/set/art/ui/cursor.png") 2x) 4 4, default;
+  user-select: none;
+}
+.game ul,
+.game ol,
+.game dl,
+.game dd,
+.game p,
+.game h1,
+.game h2 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.game i,
+.game em {
+  font-style: normal;
+}
+.game button {
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: inherit;
+}
+.game :is(button, li, summary):focus-visible {
+  outline: 2px solid var(--act);
+  outline-offset: 2px;
+}
+.board {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.board > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Shared pieces */
+.game .paper {
+  color: var(--ink);
+  background:
+    radial-gradient(circle, #0000001f 1px, transparent 1.3px) right bottom / 4px 4px,
+    linear-gradient(var(--sheet), var(--sheet));
+  background-size: 4px 4px, auto;
+}
+.paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(315deg, transparent 8px, var(--sheet) 72px);
+  pointer-events: none;
+}
+.paper > * {
+  position: relative;
+}
+.mark {
+  flex: none;
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+.game .ghost {
+  position: absolute;
+  opacity: 0.1;
+  pointer-events: none;
+}
+.money {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 16px/1 var(--figure), sans-serif;
+}
+.money::before {
+  content: "";
+  width: 1.7em;
+  height: 1.7em;
+  background: url("/icons/prime.svg") center / contain no-repeat;
+}
+/* Silver for a second star, gold for a third */
+[data-makes="2"] {
+  --metal: #dfe9f3;
+}
+[data-makes="3"] {
+  --metal: #ffcf3d;
+}
+.emblem {
+  display: block;
+  height: 24px;
+  margin-bottom: 4px;
+}
+.face {
+  background: var(--coal) center / cover no-repeat;
+}
+kbd {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font: 500 12px/1 var(--figure), sans-serif;
+  color: var(--white);
+  background: var(--ink);
+}
+
+/* Stage, rounds and clock */
+.stage-bar {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 64px;
+  background: linear-gradient(90deg, transparent, var(--shade) 15%, var(--shade) 85%, transparent);
+}
+.stage-bar > * {
+  padding: 0 24px;
+}
+.stage-bar > * + * {
+  border-left: 1px solid var(--rule);
+}
+.stage {
+  font: 400 28px/1 var(--figure), sans-serif;
+}
+.rounds {
+  display: flex;
+  gap: 12px;
+}
+.game .rounds {
+  padding: 0 24px;
+}
+.rounds li {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+}
+.rounds svg {
+  position: relative;
+  width: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.rounds [data-result="win"] {
+  color: var(--health);
+}
+.rounds [data-result="loss"] {
+  color: var(--bad);
+}
+.rounds [data-now] {
+  color: var(--ink);
+}
+.rounds [data-now]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  background: var(--white);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.rounds [data-now] svg {
+  z-index: 1;
+  width: 14px;
+}
+.phase {
+  position: relative;
+  box-sizing: content-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 208px;
+  height: 32px;
+  font: 400 16px/1 var(--name), sans-serif;
+}
+.phase em {
+  margin-left: 8px;
+  font: 400 14px/1 var(--text), sans-serif;
+  color: var(--soft);
+}
+.phase b {
+  font: 400 28px/1 var(--figure), sans-serif;
+}
+.phase i {
+  position: absolute;
+  inset: auto 24px -4px;
+  height: 2px;
+  background: var(--white);
+  transform-origin: left;
+}
+.phase[data-urgent] b {
+  color: var(--bad);
+}
+.phase[data-urgent] i {
+  background: var(--bad);
+}
+
+/* Debug tools */
+.debug {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 16px;
+  width: 104px;
+  font-size: 12px;
+}
+.debug summary {
+  width: max-content;
+  padding: 4px 8px;
+  color: var(--soft);
+  background: var(--shade);
+}
+.game .debug :is(button, select) {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  text-align: left;
+  background: var(--coal);
+  border-top: 1px solid var(--rule);
+}
+.game .debug button:hover:enabled,
+.game .debug button[aria-pressed="true"] {
+  background: var(--act);
+}
+.game .debug button:disabled {
+  color: var(--dim);
+  opacity: 1;
+}
+
+/* Traits: an active one is a tier-coloured badge, its count and a white name
+   plate. The rest are short dark notes. */
+.left {
+  position: absolute;
+  top: 64px;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+}
+.left > * {
+  pointer-events: auto;
+}
+/* One column. What does not fit goes on in a second one, from the top, where the board is narrowest. */
+.traits {
+  display: flex;
+  flex-flow: column wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 4px 8px;
+  height: calc(100vh - 80px - var(--shop));
+  /* Its empty part lies over the board and a projector */
+  pointer-events: none;
+}
+.traits li {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  height: 28px;
+  color: var(--soft);
+  background: #141414b3;
+}
+/* A trait that has just woken, as its sign shows on the board */
+.flare {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: flare 1.2s ease-out both;
+}
+.flare::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -40%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  transform: skewX(-20deg);
+  animation: flare-pass 0.6s ease-in-out both;
+}
+@keyframes flare {
+  from {
+    box-shadow: inset 0 0 0 3px #fff, inset 0 0 24px #fff;
+  }
+  to {
+    box-shadow: inset 0 0 0 3px #fff0, inset 0 0 24px #fff0;
+  }
+}
+@keyframes flare-pass {
+  to {
+    left: 120%;
+  }
+}
+.badge {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  font-size: 16px;
+}
+.trait {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 104px;
+  padding-right: 8px;
+  font: 400 14px/1 var(--name), sans-serif;
+  white-space: nowrap;
+}
+.traits small {
+  font: 400 12px/1 var(--figure), sans-serif;
+}
+.traits li[data-tier="0"] {
+  width: 136px;
+}
+.traits [data-tier="0"] .trait {
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.traits li:not([data-tier="0"]) {
+  height: 48px;
+  margin-bottom: 4px;
+  color: var(--ink);
+  background: none;
+  box-shadow: 0 2px 8px #00000080;
+}
+.traits li:not([data-tier="0"]) .badge {
+  width: 48px;
+  font-size: 32px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tier) 45%, white), var(--tier) 60%);
+}
+.traits li > b {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  font: 500 28px/1 var(--figure), sans-serif;
+  color: var(--white);
+  background: var(--ink);
+}
+.game .paper.trait {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-content: stretch;
+  gap: 6px;
+  min-width: 120px;
+  padding: 0 12px;
+  font-size: 20px;
+  font-weight: 500;
+}
+.paper.trait small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8a8a8a;
+}
+.paper.trait small i + i::before {
+  content: "›";
+  margin-right: 6px;
+  color: #8a8a8a;
+  font-weight: 400;
+}
+.paper.trait small [data-on] {
+  color: var(--ink);
+  font-weight: 700;
+}
+:is(.traits, .reached) [data-tier="1"] {
+  --tier: #cf7a3c;
+}
+:is(.traits, .reached) [data-tier="2"],
+[data-rarity="silver"] {
+  --tier: #b9cbd9;
+  --metal: linear-gradient(#fff, #d5e1ec 50%, #8499ad);
+}
+:is(.traits, .reached) [data-tier="3"],
+[data-rarity="gold"] {
+  --tier: #f2b705;
+  --metal: linear-gradient(#fff6cf, #ffd23f 50%, #b9820c);
+}
+:is(.traits, .reached) [data-tier="4"],
+[data-rarity="prismatic"] {
+  --tier: #12c2d6;
+  /* Mother-of-pearl: white, with bands of lilac and ice in it */
+  --metal: linear-gradient(118deg, #fff 8%, #efbcff 24%, #fff 38%, #cdf1ff 50%, #ccd2ff 60%, #fff 72%, #f3bfff 88%, #fff);
+}
+/* Cards lie over the planner too. */
+.tip {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  width: 344px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  color: var(--ash);
+  box-shadow: 0 4px 16px #0008;
+}
+.traits .tip {
+  left: calc(100% + 16px);
+  display: none;
+}
+.traits li:hover .tip,
+.traits li:focus-visible .tip {
+  display: grid;
+}
+/* Keeps the pointer on the trait on its way to the units */
+.traits .tip::after {
+  content: "";
+  position: absolute;
+  inset: 0 100% 0 auto;
+  width: 16px;
+}
+.tip strong {
+  font: 500 20px/1 var(--name), sans-serif;
+  color: var(--ink);
+}
+.tip p {
+  display: flex;
+  gap: 8px;
+}
+.tip p b {
+  min-width: 20px;
+  font-weight: 600;
+}
+.tip [data-on] {
+  color: var(--ink);
+  font-weight: 500;
+}
+/* What stands on the platform, asked about */
+.game .prop-card {
+  position: absolute;
+  z-index: 6;
+  display: grid;
+  gap: 8px;
+  width: 280px;
+  padding: 16px;
+  color: var(--ash);
+  box-shadow: 0 4px 16px #0008;
+  pointer-events: none;
+}
+.prop-card strong {
+  font: 500 20px/1 var(--name), sans-serif;
+  color: var(--ink);
+}
+.prop-card section {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--ink);
+}
+.game .prop-card h2 {
+  font: 400 14px/1 var(--name), sans-serif;
+  color: var(--ash);
+}
+.prop-card ul {
+  display: grid;
+  gap: 4px;
+}
+.prop-card li {
+  --slot: 28px;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.prop-card .coin {
+  width: 32px;
+  height: 32px;
+  margin: -2px;
+  background: url("/icons/prime.svg") center / contain no-repeat;
+}
+.prop-card li > .mark {
+  justify-self: center;
+  font-size: 18px;
+}
+/* A trait's units: those on the board in colour, the rest dim */
+.members {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px 4px;
+  padding-top: 12px;
+  border-top: 1px solid #0003;
+}
+.member {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  color: var(--ash);
+}
+/* In the colour of the unit's cost, dim or not */
+.member .frame {
+  border: 2px solid var(--tint);
+}
+.member .likeness {
+  display: block;
+  position: static;
+  height: 44px;
+  border: 0;
+}
+/* A pointed-at unit's traits, over its picture */
+.member .its {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 4px);
+  left: 0;
+  display: none;
+  gap: 8px;
+  padding: 12px;
+  font: 400 14px/1 var(--text), sans-serif;
+  color: var(--white);
+  white-space: nowrap;
+  background: var(--ink);
+  border-top: 2px solid var(--tint);
+  box-shadow: 0 4px 16px #0008;
+  pointer-events: none;
+}
+.member:hover .its {
+  display: grid;
+}
+.its b {
+  font: 500 16px/1 var(--name), sans-serif;
+}
+.its > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.member:not([data-fielded]) .likeness {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+.member[data-fielded] {
+  color: var(--ink);
+}
+.game .members small {
+  overflow: hidden;
+  font: 400 12px/1 var(--text), sans-serif;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game .members [data-fielded] small {
+  font-weight: 600;
+}
+/* Augments in the light of a projector, which the scene draws and whose place it gives. projector.ts has the same sizes. */
+.game .holder {
+  --size: var(--own-size);
+  position: absolute;
+  top: var(--own-y);
+  left: var(--own-x);
+  display: grid;
+  grid-auto-columns: calc(var(--size) * 0.33);
+  grid-auto-flow: column;
+  gap: calc(var(--size) * 0.06);
+  transform: translate(-50%, -100%);
+}
+.game .holder[data-side="rival"] {
+  --size: var(--rival-size);
+  top: var(--rival-y);
+  left: var(--rival-x);
+}
+/* Its card lies over the traits. */
+.holder:hover,
+.holder:focus-within {
+  z-index: 1;
+}
+.holder li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: linear-gradient(color-mix(in srgb, var(--tier) 30%, #0d0f12b0), #0d0f1299);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 60%, transparent);
+}
+.holder li > .mark {
+  width: 86%;
+  height: 86%;
+}
+/* An augment's symbol is in the metal of its rarity. */
+[data-rarity] > .mark,
+[data-rarity] :is(.well, .plate) .mark {
+  background: var(--metal);
+}
+/* Below the row, so that the next augment stays in reach */
+.holder .about {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  display: none;
+  width: 280px;
+  box-shadow: 0 4px 16px #0008;
+  pointer-events: none;
+}
+.holder[data-side="rival"] .about {
+  right: 0;
+  left: auto;
+}
+.holder li:is(:hover, :focus-visible) .about {
+  display: block;
+}
+.game .about p,
+.augment .words {
+  padding: 12px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.about small {
+  display: block;
+  padding: 0 12px 12px;
+  font: 500 12px/1 var(--figure), sans-serif;
+  color: var(--ash);
+}
+.plate {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px;
+  font: 500 20px/1.1 var(--name), sans-serif;
+  color: var(--white);
+  background: var(--ink);
+}
+.plate .mark {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.again svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+/* Ursus's chests, in its tip */
+.chests {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #0003;
+}
+.chests > div {
+  display: grid;
+  grid-template-columns: 32px 56px 1fr;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 8px;
+}
+.chests > div > b:first-child {
+  font-weight: 600;
+}
+.chests [data-open] {
+  opacity: 0.45;
+}
+.chests [aria-current] {
+  color: #fff;
+  background: var(--ink);
+}
+.game .pending {
+  color: #a3400f;
+}
+
+/* Karlan's Silver Shards, beside the trait that collects them */
+.shards {
+  display: flex;
+  align-items: baseline;
+  align-content: center;
+  gap: 2px;
+  height: 100%;
+  padding: 0 12px;
+  line-height: 48px;
+  font: 400 12px/48px var(--figure), sans-serif;
+  color: var(--soft);
+  background: var(--ink);
+}
+.shards b {
+  font-size: 20px;
+  font-weight: 500;
+  color: #cfe6f5;
+}
+.shards .stat {
+  align-self: center;
+  margin-right: 2px;
+  font-size: 16px;
+}
+
+/* The augments on offer, with everything on the board dimmed behind them */
+.offer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  padding: 56px 0 var(--shop);
+  background: #0b0b0dbf;
+}
+.game .offer h2 {
+  font: 500 28px/1 var(--name), sans-serif;
+}
+/* In the place of the shop: to the board and back */
+.game .switch {
+  position: absolute;
+  bottom: calc(var(--shop) / 2 - 32px);
+  left: calc(50% - 88px);
+  display: grid;
+  place-items: center;
+  width: 176px;
+  height: 64px;
+  background: var(--act);
+}
+.game .switch:hover {
+  background: var(--press);
+}
+.switch svg {
+  width: 40px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+/* The chosen one is struck: white, a jolt, and then it burns away from the bottom. Everything else is cut at once. */
+.game .offer[data-taken] {
+  background: none;
+}
+.offer[data-taken] :is(h2, .again) {
+  visibility: hidden;
+}
+.offer[data-taken] .augment:not([data-chosen]) .take {
+  filter: brightness(0.35);
+  animation: burn 0.14s cubic-bezier(0.5, 0, 0.8, 0.6) both;
+}
+.offer [data-chosen] .take {
+  outline: 2px solid var(--white);
+  animation: jolt 0.16s steps(1, end), burn 0.2s cubic-bezier(0.5, 0, 0.8, 0.6) 0.4s both;
+}
+.offer [data-chosen] .well::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+  opacity: 0;
+  animation: struck 0.36s;
+}
+@keyframes burn {
+  from {
+    clip-path: polygon(-4% -4%, 104% -4%, 104% 100%, -4% 112%);
+  }
+  to {
+    clip-path: polygon(-4% -4%, 104% -4%, 104% -16%, -4% -4%);
+  }
+}
+@keyframes jolt {
+  0% {
+    transform: translateY(8px) scale(0.97);
+  }
+  25% {
+    transform: translateY(-5px) scale(1.02);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+  75% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes struck {
+  0%,
+  12% {
+    opacity: 1;
+  }
+  13% {
+    opacity: 0.5;
+  }
+}
+/* Three augments, each over the player's own arena */
+.augments .cards {
+  display: grid;
+  grid-template-columns: repeat(3, clamp(208px, 17vw, 304px));
+  gap: 16px;
+}
+.augment {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+}
+.game .augment .take {
+  position: relative;
+  display: grid;
+  grid-template-rows: clamp(128px, 11vw, 192px) auto minmax(104px, 1fr);
+  padding: 0;
+  text-align: left;
+}
+.game .augment .take:hover {
+  outline: 2px solid var(--act);
+}
+.augment .well {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(#0b0b0dd9, #0b0b0dd9), var(--home) center 30% / cover;
+}
+.augment .well::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--metal);
+}
+.augment .well .mark {
+  width: clamp(96px, 8vw, 144px);
+  height: clamp(96px, 8vw, 144px);
+}
+/* A hero augment shows the hero, and beside it what the hero does while it is pointed at */
+.portrait.hero {
+  position: absolute;
+  inset: 0 0 4px;
+  background-position: center;
+}
+.dossier {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(100% + 16px);
+  width: 100%;
+  box-shadow: 0 4px 16px #0008;
+  pointer-events: none;
+}
+.dossier .tags {
+  padding: 12px 16px;
+  color: var(--white);
+  background: var(--ink);
+}
+.dossier .ability {
+  padding: 12px 16px 16px;
+}
+.augment:not(:first-child) .dossier {
+  right: calc(100% + 16px);
+  left: auto;
+}
+.augment .words b,
+.about p b,
+.choice b {
+  font-weight: 700;
+}
+.game .augment .again {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  font: 500 16px/1 var(--name), sans-serif;
+  background: var(--coal);
+}
+.game .augment .again:hover:enabled {
+  background: var(--act);
+}
+.game .augment .again:disabled {
+  color: var(--dim);
+  background: var(--night);
+  opacity: 1;
+}
+.again svg {
+  width: 16px;
+  stroke-width: 1.8;
+}
+/* In a unit's panel, the form it is in. */
+.forms {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+.game .forms button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--soft);
+  background: var(--night);
+}
+.game .forms .mark {
+  font-size: 20px;
+}
+.game .forms button:hover:enabled {
+  color: var(--white);
+  background: var(--press);
+}
+.game .forms button[aria-pressed="true"] {
+  opacity: 1;
+  color: var(--white);
+  background: var(--act);
+}
+.game .forms button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.5;
+}
+/* The way to the Lungmen shop, which stands above its row like a sign, and the way back */
+.game .lungmen {
+  flex: none;
+  align-self: flex-end;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  height: 48px;
+  margin: -16px 0 0 auto;
+  padding: 0 12px;
+  font: 500 20px/1 var(--name), sans-serif;
+  color: var(--white);
+  text-align: left;
+  background: linear-gradient(90deg, #0b0b0dcc, #0b0b0d26 60%, #0b0b0d99), var(--home) 50% 62% / 480px, var(--night);
+  box-shadow: inset 0 -2px var(--neon), 0 0 16px color-mix(in srgb, var(--neon) 40%, transparent);
+  transition: box-shadow 0.12s ease-out;
+}
+.game .lungmen:hover {
+  box-shadow: inset 0 0 0 2px var(--neon), 0 0 24px color-mix(in srgb, var(--neon) 60%, transparent);
+}
+.game .shop[data-market] .lungmen {
+  background: var(--coal);
+  box-shadow: inset 0 -2px var(--white);
+}
+.game .shop[data-market] .lungmen:hover {
+  background: var(--press);
+}
+.lungmen > .mark {
+  font-size: 20px;
+}
+.lungmen .money {
+  font-size: 20px;
+}
+@media (max-width: 1439px) {
+  .game .lungmen {
+    width: 176px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 1239px) {
+  .game .lungmen {
+    grid-template-columns: auto 1fr;
+    width: auto;
+  }
+  .lungmen > span:not(.mark) {
+    display: none;
+  }
+}
+/* Its wares lie before the city */
+.game .shop[data-market] {
+  isolation: isolate;
+  background: none;
+}
+.shop[data-market]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(#0b0b0d99, #0b0b0dd9), var(--home) 50% 66% / cover;
+  mask: linear-gradient(transparent, #000 16px);
+}
+/* Lungmen money */
+.lmd::before {
+  background-image: url("/icons/lmd.svg");
+}
+.game .ware {
+  display: grid;
+  grid-template-rows: 1fr 24px 28px;
+  justify-items: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: var(--coal);
+}
+.game .ware:hover:enabled {
+  outline: 2px solid var(--act);
+}
+.sample {
+  --slot: 56px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--night);
+}
+.supply {
+  width: 48px;
+  height: 48px;
+  background: center / contain no-repeat;
+}
+.likeness {
+  position: absolute;
+  inset: 0;
+  background-position: right 20%, center, center;
+  border-bottom: 2px solid var(--tint);
+}
+.sample .stars {
+  padding: 4px;
+}
+.sample .stars i {
+  width: 16px;
+  height: 16px;
+}
+.ranks {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  display: flex;
+  gap: 4px;
+  font-size: 12px;
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 1px 2px #000);
+}
+.ware strong {
+  max-width: 104px;
+  overflow: hidden;
+  font: 400 14px/20px var(--name), sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ware[data-dear] .money {
+  color: var(--bad);
+}
+.ware[data-dear] .sample {
+  filter: saturate(0.5) brightness(0.7);
+}
+.ware[data-sold] {
+  color: var(--dim);
+}
+.ware[data-sold] .sample {
+  filter: grayscale(1) brightness(0.4);
+}
+.sold {
+  font: 400 14px/1 var(--name), sans-serif;
+}
+.wares .itemcard {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.wares .slot:hover .itemcard {
+  display: grid;
+}
+
+/* Items: cut-out objects, on white wherever they must be found at a glance */
+.cutout {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.swatch {
+  width: 50%;
+  height: 50%;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+/* Modules are painted by tiles.ts. The backdrops of the rest are painted on the board by Pictures.tile. */
+.tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--slot);
+  height: var(--slot);
+}
+span.tile {
+  padding: calc(var(--slot) * 0.06);
+}
+.tile[data-lent] {
+  background: linear-gradient(color-mix(in srgb, var(--first) 20%, var(--night)) 10%, color-mix(in srgb, var(--first) 85%, var(--night)));
+}
+.tile[data-emblem] {
+  color: var(--ink);
+  background: radial-gradient(circle, var(--white), var(--first) 80%);
+}
+/* The pink is that of its label. */
+.tile[data-remover] {
+  --first: #f0649e;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--first) 50%, var(--night)),
+    color-mix(in srgb, var(--first) 12%, var(--night)) 72%
+  );
+  box-shadow: inset 0 0 0 1px var(--first), inset 0 0 calc(var(--slot) * 0.2) color-mix(in srgb, var(--first) 55%, transparent);
+}
+.tile[data-remover] > .swatch {
+  background: var(--first);
+}
+.tile > .mark {
+  width: 78%;
+  height: 78%;
+}
+.tile > .cutout {
+  filter: drop-shadow(0 0 1.5px #ffffffb0);
+}
+.vacant {
+  box-sizing: border-box;
+  width: var(--slot);
+  height: var(--slot);
+  background: #00000059;
+  border: 1px solid #ffffff2e;
+}
+
+/* The item rail on the left edge, always ten places tall */
+.items {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: repeat(10, var(--slot));
+  grid-auto-flow: column;
+  gap: 4px;
+}
+.game .items {
+  padding: 8px 8px 16px;
+}
+.items::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--coal);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+/* How many removers are left */
+.many {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: 16px;
+  padding: 2px;
+  font: 500 12px/1 var(--figure), sans-serif;
+  text-align: center;
+  background: var(--night);
+}
+.game .item {
+  position: relative;
+  display: block;
+  padding: 0;
+  touch-action: none;
+}
+.item:hover .tile {
+  outline: 2px solid var(--act);
+}
+/* What is being dragged leaves its place dark. */
+.items [data-lifted] > .item,
+.game .card[data-lifted] {
+  opacity: 0.3;
+}
+.items [data-joined] > .item .tile {
+  outline: 3px solid var(--act);
+}
+.carried {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+/* In front of everything: items on their way to the item bench */
+.arrivals {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Its place is empty until it is there. */
+.items [data-coming] {
+  pointer-events: none;
+  background: #00000059;
+  box-shadow: inset 0 0 0 1px #ffffff2e;
+}
+.items [data-coming] > .item {
+  opacity: 0;
+}
+.carried > * {
+  position: absolute;
+  translate: -50% -50%;
+}
+.carried > .tile {
+  box-shadow: 0 4px 12px #000a;
+}
+.carried > :not(.tile) {
+  width: 72px;
+  height: 72px;
+  box-shadow: 0 0 0 2px var(--tint), 0 4px 12px #000a;
+}
+.items:hover {
+  z-index: 6;
+}
+.itemcard {
+  z-index: 3;
+  position: absolute;
+  width: 280px;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  box-shadow: 0 4px 16px #0008;
+  pointer-events: none;
+}
+.itemcard.float {
+  display: none;
+}
+.items:not([data-dragging]) .slot:hover .itemcard,
+.items [data-joined] .itemcard,
+.held .slot:hover .itemcard,
+.slot:has(:focus-visible) .itemcard,
+.slot:focus-visible .itemcard {
+  display: grid;
+}
+/* Cards of the upper half hang from their item, the rest stand on the rail's foot. */
+.items .slot:nth-child(-n + 5) {
+  position: relative;
+}
+.items .itemcard {
+  left: calc(100% + 12px);
+}
+/* Those of the first column cover the second, so that nothing is in the way to them. */
+.items .slot:nth-child(-n + 10) .itemcard {
+  left: calc(var(--slot) + 20px);
+}
+.items .slot:nth-child(-n + 5) .itemcard {
+  left: calc(100% + 12px);
+}
+.items .slot:nth-child(-n + 5) .itemcard {
+  top: 0;
+}
+.items .slot:nth-child(n + 6) .itemcard {
+  bottom: 0;
+}
+/* The pointer can go into a card that lists modules, and the gap before it belongs to the card. */
+.items:not([data-dragging]) .itemcard:has(li),
+.held .itemcard:has(li) {
+  pointer-events: auto;
+}
+.itemcard:has(li)::after {
+  content: "";
+  position: absolute;
+  inset: 0 100% 0 -20px;
+}
+.held .itemcard:has(li)::after {
+  --before: 0;
+  inset: auto auto 0 100%;
+  width: calc(24px + var(--before) * (var(--slot) + 4px));
+  height: calc(var(--slot) + 12px);
+}
+.held [data-passing]:nth-child(2) .itemcard::after {
+  --before: 1;
+}
+.held [data-passing]:nth-child(3) .itemcard::after {
+  --before: 2;
+}
+/* What the module that is pointed at does, beside the list */
+.itemcard > .made {
+  position: absolute;
+  left: calc(100% + 8px);
+  display: grid;
+  gap: 8px;
+  width: 280px;
+  padding: 16px;
+  box-shadow: 0 4px 16px #0008;
+  pointer-events: none;
+}
+.held .itemcard > .made {
+  right: calc(100% + 8px);
+  left: auto;
+}
+.itemcard header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.itemcard header {
+  --slot: 64px;
+}
+.itemcard strong {
+  display: block;
+  font: 500 20px/1.1 var(--name), sans-serif;
+}
+.itemcard em {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--white);
+}
+.itemcard .use {
+  background: #b0326c;
+}
+.itemcard .gain {
+  font-weight: 500;
+  color: #0b6a9c;
+}
+.itemcard > ul,
+.itemcard section {
+  padding-top: 8px;
+  border-top: 1px solid #0000002e;
+}
+.itemcard ul,
+.itemcard section {
+  display: grid;
+}
+.itemcard section {
+  gap: 8px;
+}
+.itemcard h3 {
+  font: 500 14px/1.2 var(--name), sans-serif;
+  color: var(--ash);
+}
+.itemcard li {
+  --slot: 32px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 -8px;
+  padding: 2px 8px;
+}
+.itemcard li:hover {
+  color: var(--white);
+  background: var(--act);
+}
+/* What comes of it stands apart from what goes into it. */
+.itemcard li > :nth-last-child(2) {
+  margin-left: 8px;
+}
+.itemcard li b {
+  margin-left: 4px;
+  font-weight: 500;
+}
+/* The powerful ability of a Mark III, in the gold of its tile */
+.itemcard .feat {
+  padding: 8px 12px;
+  font-weight: 500;
+  background: #ffd668;
+}
+/* One card, or one for each Mark II that a charged module could use up */
+.previews {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.previews .itemcard {
+  position: relative;
+}
+
+/* Players, and below them what the viewed one's units have done. In a low window the players
+   are shorter, so that seven units always fit. */
+.right {
+  --who: clamp(28px, (100vh - 348px - var(--shop)) / 8, 44px);
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 184px;
+  height: calc(100vh - 72px - var(--shop));
+  pointer-events: none;
+}
+.right > * {
+  pointer-events: auto;
+}
+.players {
+  flex: none;
+  display: grid;
+  gap: 4px;
+}
+.game .players button {
+  position: relative;
+  width: 100%;
+  height: var(--who);
+  display: grid;
+  grid-template-columns: var(--who) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 0;
+  overflow: hidden;
+  text-align: left;
+  background: linear-gradient(90deg, var(--shade), #14141499);
+}
+.players .face {
+  width: var(--who);
+  height: var(--who);
+}
+.players .level {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  min-width: 16px;
+  padding: 2px;
+  font: 500 12px/1 var(--figure), sans-serif;
+  text-align: center;
+  background: var(--night);
+}
+.players .who {
+  font: 400 16px/1 var(--name), sans-serif;
+  white-space: nowrap;
+}
+.players .ghost {
+  right: 52px;
+  width: 44px;
+  height: 44px;
+  opacity: 0.16;
+}
+.players button > b {
+  position: relative;
+  font: 400 20px/1 var(--figure), sans-serif;
+}
+.players i {
+  position: absolute;
+  inset: auto 0 0 var(--who);
+  height: 2px;
+  background: var(--health);
+  transform-origin: left;
+}
+.game .players button:hover {
+  background: var(--coal);
+}
+.game .players [aria-pressed="true"],
+.game .players [aria-pressed="true"]:hover {
+  background: var(--act);
+}
+.players [aria-pressed="true"] i {
+  background: var(--white);
+}
+.players [data-rival]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--bad);
+}
+.game .players [data-out]:not([aria-pressed="true"]) {
+  color: var(--dim);
+}
+.players [data-out] .face {
+  filter: grayscale(1) brightness(0.5);
+}
+/* What a player has just reached, sliding out from behind their picture */
+.players li {
+  position: relative;
+}
+.news {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 152px;
+  height: var(--who);
+  padding-right: 12px;
+  white-space: nowrap;
+  background: linear-gradient(90deg, var(--coal), var(--night));
+  box-shadow: inset 0 2px var(--edge), inset 0 -2px var(--edge);
+  pointer-events: none;
+  animation: news 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --edge: var(--act);
+}
+.news > svg:first-child {
+  width: var(--who);
+  height: calc(var(--who) - 16px);
+  fill: var(--act);
+}
+.news .likeness {
+  position: static;
+  flex: none;
+  width: var(--who);
+  height: var(--who);
+}
+.news strong {
+  font: 400 16px/1 var(--name), sans-serif;
+}
+.news .emblem {
+  height: 20px;
+  margin: 0 0 0 auto;
+}
+.news[data-star="2"] {
+  --edge: #b9cbd9;
+}
+.news[data-star="3"] {
+  --edge: var(--star);
+  color: var(--star);
+  background: linear-gradient(90deg, #4a3a08, var(--night));
+}
+/* A unit's panel lies there, so it stays inside the row, over the name and the health */
+.game:has(> .details) .news {
+  right: 0;
+  left: var(--who);
+  min-width: 0;
+  padding-left: 12px;
+}
+.game:has(> .details) .news .likeness {
+  display: none;
+}
+.game:has(> .details) .news strong {
+  font-size: 14px;
+}
+@keyframes news {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.tracker {
+  --done: #ffb066;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--shade);
+}
+.tracker[data-count="healed"] {
+  --done: #8fe3a8;
+}
+.tracker[data-count="blocked"] {
+  --done: #c9d3dd;
+}
+.tracker [role="tablist"] {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.game .tracker button {
+  height: 28px;
+  padding: 0;
+  font: 400 14px/1 var(--name), sans-serif;
+  color: var(--dim);
+  border-bottom: 2px solid var(--rule);
+}
+.game .tracker button:hover {
+  color: var(--white);
+}
+.game .tracker button[aria-selected="true"] {
+  color: var(--done);
+  border-color: var(--done);
+}
+.tracker ol {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.tracker li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding-right: 8px;
+}
+.tracker .likeness {
+  position: static;
+  width: 24px;
+  height: 24px;
+  border-bottom: 0;
+  box-shadow: inset 2px 0 var(--tint);
+}
+.tracker i {
+  position: absolute;
+  inset: 0 0 0 24px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--done) 16%, transparent), color-mix(in srgb, var(--done) 44%, transparent));
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+.tracker li > span:not(.likeness) {
+  position: relative;
+  overflow: hidden;
+  font: 400 14px/1.4 var(--name), sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tracker b {
+  position: relative;
+  font: 500 14px/1 var(--figure), sans-serif;
+}
+.tracker [data-fallen] .likeness {
+  filter: grayscale(1) brightness(0.6);
+}
+.tracker [data-none] {
+  color: var(--dim);
+}
+
+/* Selected unit */
+.details {
+  position: absolute;
+  z-index: 2;
+  top: 64px;
+  right: 216px;
+  width: 240px;
+  /* The whole panel wears the colour of the unit's cost, as its shop card does */
+  background: linear-gradient(color-mix(in srgb, var(--tint) 56%, var(--coal)), color-mix(in srgb, var(--tint) 32%, var(--night)));
+  box-shadow: 0 4px 16px #0008;
+}
+/* It ends above the shop: a long skill scrolls instead */
+.details {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 72px - var(--shop));
+}
+.details > * {
+  flex: none;
+}
+.details > .record {
+  flex: 0 1 auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.details > header {
+  position: relative;
+  height: 136px;
+  padding: 0 16px;
+  display: flex;
+  align-items: flex-end;
+}
+@media (max-height: 800px) {
+  .details > header {
+    height: 112px;
+  }
+}
+.details > header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(200deg, color-mix(in srgb, var(--tint) 75%, transparent), transparent 55%);
+}
+.figure {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 168px;
+  background: center 4% / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 45%), linear-gradient(#000 55%, transparent);
+  mask-composite: intersect;
+}
+.portrait.figure {
+  inset: 0;
+  width: auto;
+  background-position: right, center, center;
+  mask-image: none;
+}
+/* The bar along the panel's top edge, and the tab with its stars, which rises 12 of the 16 pixels below the top bar */
+.starplate {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 8px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tint) 48%, var(--night)), var(--tint) 50%, color-mix(in srgb, var(--tint) 48%, var(--night)));
+  box-shadow: 0 1px 0 #0008;
+}
+.starplate svg {
+  position: absolute;
+  top: -12px;
+  left: calc(50% - 44px);
+  width: 88px;
+}
+/* Shade behind the traits */
+.details > header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0b0b0dcc, #0b0b0d8c 40%, transparent 72%);
+}
+.details > header > div {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.job {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 14px/1 var(--name), sans-serif;
+  white-space: nowrap;
+}
+.job[data-with="attack"] {
+  color: #ffb066;
+}
+.job[data-with="arts"] {
+  color: #c9a6ff;
+}
+/* The unit's name and cost, on the colour of that cost */
+.nameplate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  padding: 0 16px;
+  color: var(--ink);
+  background: var(--tint);
+}
+.nameplate .money {
+  font-size: 14px;
+}
+.nameplate h2 {
+  font: 500 20px/1.1 var(--name), sans-serif;
+}
+/* What it does in a team, with the items that suit it, and how far it reaches */
+.game .calling {
+  display: flex;
+  justify-content: space-between;
+  background: var(--night);
+}
+.calling li {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+}
+.calling li:is(:hover, :focus-visible) .job {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.reach {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 14px/1 var(--figure), sans-serif;
+}
+.game .held {
+  --slot: 40px;
+  position: relative;
+  display: flex;
+  gap: 4px;
+  padding: 0 16px 12px;
+  background: var(--night);
+}
+.held .itemcard {
+  right: calc(100% + 8px);
+  bottom: 0;
+}
+/* Stands on the panel's foot, so that it fits a short window */
+.recommended {
+  position: absolute;
+  z-index: 3;
+  right: calc(100% + 8px);
+  bottom: 0;
+  display: grid;
+  gap: 12px;
+  width: 400px;
+  padding: 16px;
+  color: var(--ink);
+  box-shadow: 0 4px 16px #0008;
+  pointer-events: none;
+}
+.recommended strong {
+  font: 500 20px/1 var(--name), sans-serif;
+}
+.recommended .line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rows {
+  width: 72px;
+  fill: #1c1c1c26;
+}
+.rows [data-on] {
+  fill: var(--act);
+}
+.recommended ul {
+  display: grid;
+  gap: 12px;
+}
+.game .recommended li {
+  --slot: 48px;
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  height: auto;
+  padding: 0;
+}
+.recommended li > .tile {
+  grid-row: span 2;
+  align-self: start;
+}
+.recommended b {
+  font: 500 14px/1 var(--name), sans-serif;
+}
+.recommended p {
+  line-height: 1.25;
+}
+.recommended li p {
+  grid-column: 2 / -1;
+  align-self: start;
+}
+.recipe {
+  --slot: 28px;
+  display: flex;
+  gap: 4px;
+}
+.game .details > .close {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 0;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  background: #14141499;
+}
+/* One above the other, as on a shop card */
+.game .tags {
+  display: grid;
+  gap: 2px;
+}
+/* Emblems can make more of them than there is room for below the stars */
+.game .tags:has(li:nth-child(4)) {
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  column-gap: 12px;
+}
+.tags li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+  text-shadow: 0 0 4px #000, 0 1px 2px #000;
+}
+.details .tags [data-open] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* A trait's card, left of the panel */
+.beside {
+  position: absolute;
+  top: 0;
+  left: -24px;
+}
+.beside .tip {
+  right: 0;
+}
+.meter {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 16px 4px;
+  font-size: 12px;
+  line-height: 1;
+}
+.meter b {
+  font: 500 12px/1 var(--figure), sans-serif;
+}
+.meter::after,
+.meter i {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #ffffff26;
+}
+.meter i {
+  z-index: 1;
+  background: var(--health);
+  transform-origin: left;
+}
+.meter[data-kind="sp"] i {
+  background: var(--sp);
+}
+.meter[data-kind="rounds"] i {
+  background: var(--rounds);
+}
+.record {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 12px 16px;
+}
+.record dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 4px;
+}
+.record dl div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+}
+.record dt {
+  display: flex;
+  font-size: 16px;
+}
+/* A stat's name, while its symbol is pointed at */
+.record dt span:last-child {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--white);
+  background: var(--ink);
+  visibility: hidden;
+}
+.record dt span:last-child::first-letter {
+  text-transform: uppercase;
+}
+.record dl div:nth-child(3n) dt span:last-child {
+  right: 0;
+  left: auto;
+}
+.record dl div:hover dt span:last-child {
+  visibility: visible;
+}
+.record dd {
+  font: 500 14px/1 var(--figure), sans-serif;
+}
+/* A stat's symbol beside a number or in a sentence */
+.stat {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+.whole {
+  white-space: nowrap;
+}
+:is(b, small) > .stat {
+  margin-left: 2px;
+}
+/* The symbol and its word stay together */
+.named {
+  white-space: nowrap;
+}
+.named > .stat {
+  margin-right: 3px;
+}
+.stats .named {
+  margin-left: 4px;
+}
+.stat[data-stat="attack"] {
+  color: #ffb066;
+}
+.stat[data-stat="power"] {
+  color: #c9a6ff;
+}
+.stat[data-stat="glory"] {
+  color: #ffcf3d;
+}
+.paper .stat[data-stat="glory"],
+.paper b[data-glory]:not([data-as="attack"], [data-as="power"]),
+.scaling tbody .glory {
+  color: #8a5a00;
+}
+.paper .stat[data-stat="attack"] {
+  color: #b04f00;
+}
+.paper .stat[data-stat="power"] {
+  color: #7440c4;
+}
+.paper .stat[data-stat="health"] {
+  color: #1c6fb8;
+}
+.paper .stat[data-stat="sp"] {
+  color: #55780c;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+/* A skill's numbers at each star */
+.scaling {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 16px;
+}
+.scaling :is(td, thead th) {
+  width: 44px;
+  padding: 4px 0;
+  text-align: center;
+  font: 500 12px/16px var(--figure), sans-serif;
+  color: var(--ash);
+}
+.scaling .emblem {
+  height: 12px;
+  margin: 0 auto;
+}
+.scaling tbody th {
+  padding: 4px 4px 4px 0;
+  text-align: left;
+  font-weight: 400;
+}
+.scaling tbody tr {
+  border-top: 1px solid #1c1c1c26;
+}
+.scaling thead td {
+  width: auto;
+}
+.scaling thead :is(td, th) {
+  background: var(--ink);
+}
+.scaling small {
+  display: block;
+  font: 500 12px/16px var(--figure), sans-serif;
+}
+.scaling tbody [data-now] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--tint) 40%, transparent);
+}
+.scaling tbody [data-as="attack"] :is(small, [data-now]) {
+  color: #b04f00;
+}
+.scaling tbody [data-as="power"] :is(small, [data-now]) {
+  color: #7440c4;
+}
+/* What is on a unit in a fight */
+.conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.conditions li {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 8px;
+  font: 500 13px/1 var(--name), sans-serif;
+  color: var(--white);
+  background: var(--tint);
+}
+.conditions :is(b, small) {
+  font: 500 13px/1 var(--figure), sans-serif;
+}
+.conditions small {
+  opacity: 0.8;
+}
+.ability {
+  display: grid;
+  gap: 8px;
+}
+.ability h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 500 16px/1.2 var(--name), sans-serif;
+}
+.ability p b {
+  white-space: nowrap;
+  font: 500 13px/1 var(--figure), sans-serif;
+}
+/* What a unit may still become */
+.game .promise {
+  color: #8a5a00;
+  font: 500 14px/1.35 var(--name), sans-serif;
+}
+/* Marks the unit that counts for more, above the fold since selling it loses that */
+.game .reunion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #8a5a00;
+  font: 500 14px/1.2 var(--name), sans-serif;
+}
+/* A player's Glory, on the skills that grow with it. It is dim while too few knights are fielded. */
+.ability h3 :is(.glory, .notes) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font: 500 14px/1 var(--figure), sans-serif;
+  color: #8a5a00;
+}
+.ability h3 .notes {
+  color: #8a35b0;
+}
+.ability h3 .glory[data-idle],
+.ability h3 .glory[data-idle] .stat {
+  color: var(--ash);
+}
+/* What grows with attack, and what grows with power */
+[data-as="attack"] :is(input, i),
+b[data-as="attack"] {
+  color: #ffb066;
+}
+[data-as="power"] :is(input, i),
+b[data-as="power"] {
+  color: #c9a6ff;
+}
+/* Darker on white */
+.paper b[data-as="attack"] {
+  color: #b04f00;
+}
+.paper b[data-as="power"] {
+  color: #7440c4;
+}
+/* The band that opens and closes a fight */
+.band {
+  --stripe: var(--white);
+  position: absolute;
+  inset: 34% 0 auto;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  height: 112px;
+  background: linear-gradient(90deg, transparent, var(--shade) 30%, var(--shade) 70%, transparent);
+  pointer-events: none;
+  /* The result comes as the Doctor's shot lands, and passes while others still fight. */
+  animation: band-pass 2.4s ease-in-out 0.75s both;
+}
+.band::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 240px;
+  height: 4px;
+  background: var(--stripe);
+  transform: translateX(-50%);
+}
+.band strong {
+  font: 500 40px/1 var(--figure), sans-serif;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.band span {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  font: 400 20px/1 var(--name), sans-serif;
+}
+.band span b {
+  font: 500 28px/1 var(--figure), sans-serif;
+  color: var(--bad);
+}
+.band[data-kind="opening"] {
+  animation: band-pass 1.2s ease-in-out forwards;
+}
+.band[data-kind="win"] {
+  --stripe: var(--act);
+}
+.band[data-kind="loss"] {
+  --stripe: var(--bad);
+}
+@keyframes band-pass {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  15%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* The end of the match */
+.out {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 0 0 24px;
+  background: var(--shade);
+}
+.out strong {
+  font: 500 20px/1 var(--name), sans-serif;
+}
+.game :is(.out, .ending) button {
+  height: 48px;
+  padding: 0 32px;
+  font: 500 20px/1 var(--name), sans-serif;
+  background: var(--act);
+}
+.game :is(.out, .ending) button:hover {
+  background: var(--press);
+}
+.ending {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: 320px 440px;
+  gap: 48px;
+  background: #141414f0;
+}
+.ending header {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.ending h1 {
+  font: 500 28px/1 var(--figure), sans-serif;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ending header p {
+  font: 300 72px/1 var(--figure), sans-serif;
+}
+.ending header button {
+  margin-top: 16px;
+}
+.game .ending ol {
+  display: grid;
+  gap: 4px;
+}
+.ending li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 48px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding-right: 16px;
+  font: 400 20px/1 var(--name), sans-serif;
+}
+.ending li:not(.paper) {
+  background: #ffffff14;
+}
+.ending li > b {
+  font: 400 20px/1 var(--figure), sans-serif;
+  text-align: right;
+}
+.ending li .face {
+  width: 48px;
+  height: 48px;
+}
+.ending small {
+  font: 400 12px/1 var(--figure), sans-serif;
+}
+.ending small b {
+  font-size: 20px;
+  font-weight: 400;
+}
+
+/* Shown under the clock until the first fight, and below the final standings */
+.game .fan-notice {
+  position: absolute;
+  z-index: 1;
+  top: 64px;
+  left: 50%;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--soft);
+  background: var(--shade);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.fan-notice b {
+  font-weight: 500;
+  color: var(--white);
+}
+.ending .fan-notice {
+  inset: auto auto 24px 50%;
+  background: none;
+}
+.hand {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  touch-action: none;
+}
+
+/* Shop */
+.shop {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--shop);
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1112px);
+  grid-template-rows: 32px var(--card);
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: linear-gradient(transparent, var(--shade) 16px);
+}
+/* Level and experience, above the buttons that raise it */
+.rank {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rank div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rank dt,
+.rank dd {
+  font: 400 16px/1 var(--figure), sans-serif;
+}
+.rank div:first-child dd {
+  font-size: 28px;
+}
+.exp {
+  display: block;
+  width: 32px;
+  height: 20px;
+  background: right / contain no-repeat;
+}
+/* How far along something is, under its number */
+.gauge {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: #ffffff40;
+}
+.gauge b {
+  display: block;
+  height: 100%;
+  background: var(--white);
+  transform-origin: left;
+}
+.rank .gauge b {
+  background: var(--star);
+}
+/* Money in the middle, what the shop may offer on its left, what it earns on its right */
+.ledger {
+  display: grid;
+  grid-template-columns: 1fr 112px 1fr;
+  gap: 24px;
+}
+.ledger > div {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  line-height: 1;
+  color: var(--soft);
+}
+.ledger > div:last-child {
+  justify-content: flex-end;
+  gap: 16px;
+}
+.ledger b {
+  font-weight: 500;
+}
+.game .ledger .purse {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  color: var(--white);
+}
+.purse .money {
+  gap: 8px;
+  height: 28px;
+  font-size: 28px;
+  font-weight: 400;
+}
+.purse .money::before {
+  width: 32px;
+  height: 32px;
+}
+/* What the round will pay, by source */
+.earnings {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: max-content;
+  min-width: 208px;
+  padding: 16px;
+  font-size: 14px;
+  box-shadow: 0 4px 16px #0008;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.purse:is(:hover, :focus-visible) .earnings {
+  display: block;
+}
+.earnings table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.earnings :is(th, td) {
+  padding: 4px 0;
+  font-weight: 400;
+  text-align: left;
+}
+.earnings :is(td, thead th:not(:first-child)) {
+  min-width: 56px;
+  padding-left: 16px;
+  text-align: right;
+}
+.earnings td {
+  font: 500 14px/1 var(--figure), sans-serif;
+}
+.earnings thead th {
+  padding-top: 0;
+  font: 500 16px/1 var(--name), sans-serif;
+}
+.earnings [data-outcome="Win"] {
+  color: var(--press);
+}
+.earnings [data-outcome="Loss"] {
+  color: #c4401c;
+}
+.earnings tfoot :is(th, td) {
+  padding: 8px 0 0;
+  border-top: 1px solid #00000033;
+}
+.earnings tbody tr:last-child :is(th, td) {
+  padding-bottom: 8px;
+}
+.earnings tfoot td {
+  font-size: 20px;
+}
+.ledger [data-streak="win"] {
+  color: var(--health);
+}
+.ledger [data-streak="loss"] {
+  color: var(--bad);
+}
+.odds {
+  display: flex;
+  gap: 4px;
+}
+.odds li {
+  width: 40px;
+  padding-top: 4px;
+  font: 500 12px/1 var(--figure), sans-serif;
+  text-align: center;
+  color: var(--white);
+  border-top: 3px solid var(--tint);
+}
+.odds small {
+  font-size: inherit;
+  color: var(--dim);
+}
+.game .lock {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  color: var(--white);
+  background: #ffffff1f;
+}
+.game .lock:hover:enabled {
+  background: #ffffff33;
+}
+.game .lock:disabled {
+  opacity: 0.45;
+}
+.game .lock[aria-pressed="true"] {
+  background: var(--act);
+}
+.game .lock.wide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 8px;
+  font: 400 16px/1 var(--name), sans-serif;
+}
+.growth {
+  display: grid;
+  gap: 8px;
+}
+.game .growth button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  overflow: hidden;
+  font: 500 20px/1 var(--name), sans-serif;
+}
+.growth .money,
+.growth .free {
+  margin-left: auto;
+}
+.growth .free {
+  font: 500 16px/1 var(--figure), sans-serif;
+}
+.game .buy-xp:hover:enabled {
+  color: var(--press);
+}
+.game .reroll {
+  background: var(--act);
+}
+.game .reroll:hover:enabled {
+  background: var(--press);
+}
+.game .growth button:disabled {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.cards {
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+/* Lies over the empty places while an augment keeps the shop shut */
+.shop .cards {
+  position: relative;
+}
+.game .closed {
+  position: absolute;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  padding: 12px 24px;
+  font-size: 14px;
+  text-align: center;
+}
+.closed strong {
+  display: block;
+  margin-bottom: 4px;
+  font: 500 20px/1.2 var(--name), sans-serif;
+}
+/* What must be chosen, or the Lungmen wares, instead of the cards and the buttons beside them */
+.ledger h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 20px/1 var(--name), sans-serif;
+  color: var(--white);
+}
+.answers,
+.game .wares {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+.answers {
+  animation: settle 0.4s ease-out;
+}
+/* The pointer may be about to buy something */
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  from,
+  99% {
+    pointer-events: none;
+  }
+}
+.game .answers .choice {
+  --slot: 40px;
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template: auto 1fr / auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  max-width: 352px;
+  padding: 12px;
+  overflow: hidden;
+  line-height: 1.25;
+  text-align: left;
+}
+@media (max-height: 800px) {
+  .game .answers .choice:not(.form) {
+    --slot: 32px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}
+.answers .choice > :last-child {
+  grid-column: 1 / -1;
+  align-self: start;
+}
+.choice strong {
+  font: 500 20px/1.1 var(--name), sans-serif;
+}
+.game .fusing .choice {
+  grid-template-rows: auto 1fr auto;
+}
+.fusing .choice > span:not(.tile) {
+  grid-column: 1 / -1;
+  align-self: start;
+}
+.fusing .used {
+  --slot: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.choice strong:first-child {
+  grid-column: 1 / -1;
+}
+.game .answers .choice[data-dare] {
+  background: var(--coal);
+}
+.game .answers .choice:hover {
+  outline: 2px solid var(--act);
+}
+.game .reward {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  white-space: nowrap;
+  font-size: 20px;
+  font-weight: 500;
+}
+/* A form of a unit: its art, then its trait over what its skill does */
+.game .answers .form {
+  grid-template: auto 1fr / 144px 1fr;
+  max-width: none;
+  padding: 0 12px 0 0;
+}
+.form .scene {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  background-position: center;
+}
+.form strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+.game .answers .form > :last-child {
+  grid-column: 2;
+}
+.wares > li {
+  position: relative;
+  flex: 1;
+  max-width: 176px;
+}
+
+/* A shop card: art in a frame of its cost colour, a crest on the top edge from two cost up,
+   traits at the lower left, and a footer with the name and price. */
+.game .card {
+  touch-action: none;
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  background: linear-gradient(115deg, var(--night) 20%, color-mix(in srgb, var(--tint) 45%, var(--night)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 60%, var(--night));
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+.game .card:hover:enabled {
+  transform: translateY(-4px);
+  box-shadow: inset 0 0 0 1px var(--tint), 0 0 16px color-mix(in srgb, var(--tint) 50%, transparent);
+}
+.game .card[data-empty] {
+  background: #ffffff0a;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+/* What it cannot pay for yet is dim, except for the marks that say why it matters */
+.game .card:disabled:not([data-empty])::before,
+.game .card:disabled > :not(.edge, .planned, .stars) {
+  filter: saturate(0.35) brightness(0.55);
+}
+/* A unit's art over its faction's home, washed in the cost colour */
+.portrait {
+  background-image: var(--face), linear-gradient(color-mix(in srgb, var(--tint) 20%, #14141459) 0 0), var(--home);
+  /* The face is at the right of the art, clear of the traits */
+  background-position: right, center, center;
+  background-size: cover;
+}
+.art {
+  position: absolute;
+  inset: 1px 1px 32px;
+}
+/* Shade behind the traits */
+.card:not([data-empty])::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 1px 1px 32px;
+  background: linear-gradient(90deg, #0b0b0db3, #0b0b0d80 32%, transparent 60%);
+}
+/* The top edge in the cost colour, with the crest that hangs from it */
+.crest {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--tint);
+  pointer-events: none;
+}
+.crest svg {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 112px;
+  height: 32px;
+  margin-left: -56px;
+  transition: filter 0.12s ease-out;
+}
+.card:hover:enabled .crest svg {
+  filter: brightness(1.15);
+}
+.allegiance {
+  position: absolute;
+  z-index: 2;
+  left: 8px;
+  bottom: 40px;
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1;
+  text-shadow: 0 0 4px #000, 0 1px 2px #000;
+}
+.allegiance > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.allegiance i,
+.tags i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 22px;
+  font-size: 12px;
+  background: #3a3d42;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.price-tag {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 8px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tint) 32%, var(--night)),
+    color-mix(in srgb, var(--tint) 62%, var(--night))
+  );
+  border-top: 1px solid color-mix(in srgb, var(--tint) 80%, transparent);
+}
+.price-tag b {
+  min-width: 0;
+  overflow: hidden;
+  font: 500 16px/1.4 var(--name), sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.price-tag b[data-long] {
+  font-size: 14px;
+}
+@media (max-width: 1360px) {
+  .price-tag b[data-long] {
+    font-size: 12px;
+  }
+}
+
+/* Now and then a gloss passes over a unit its player has */
+.gloss {
+  --shine: 16%;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gloss::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 48%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--metal, var(--white)) var(--shine), transparent), transparent);
+  transform: translateX(-150%) skewX(-20deg);
+  animation: gloss 5s ease-in-out infinite;
+}
+/* Brighter, in the star's metal and with a faint inner glow, on a card that would complete a star level */
+.card[data-makes] > .gloss {
+  --shine: 64%;
+}
+.card[data-makes] > .gloss::before {
+  animation-duration: 2.4s;
+}
+@keyframes gloss {
+  28%,
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+/* A lit frame round a card: in the star's metal where buying it completes a star level, blue where it is planned.
+   With both, the blue one lies within the other. */
+.edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* The glow lies under the name and the traits, and the frame over them */
+.edge::before,
+.edge::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+.edge::before {
+  z-index: 3;
+}
+.edge[data-with="plan"] {
+  --lit: #35b8ff;
+}
+.edge[data-with="plan"]::before {
+  box-shadow: inset 0 0 0 2px #d8f2ff, inset 0 0 0 4px var(--lit);
+}
+.edge[data-with="plan"]::after {
+  box-shadow: inset 0 0 20px 4px color-mix(in srgb, var(--lit) 80%, transparent), 0 0 12px 1px var(--lit);
+}
+.edge[data-with="star"] + .edge {
+  inset: 4px;
+}
+.edge[data-with="star"] + .edge::after {
+  box-shadow: inset 0 0 20px 4px color-mix(in srgb, var(--lit) 80%, transparent);
+}
+.card:has(.edge + .edge) .price-tag {
+  padding: 0 12px 6px;
+}
+/* The glow swells and sinks */
+.edge[data-with="star"]::after {
+  box-shadow: 0 0 20px 3px var(--metal), inset 0 0 28px 2px color-mix(in srgb, var(--metal) 64%, transparent);
+  animation: swell 1.2s ease-in-out infinite alternate;
+}
+@keyframes swell {
+  from {
+    opacity: 0.4;
+  }
+}
+/* A light runs round the frame */
+.edge i {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  padding: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--metal) 72%, #000);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.edge i::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  margin: -75% 0 0 -75%;
+  background: conic-gradient(transparent, var(--metal) 80deg, #fff 110deg, transparent 116deg 180deg, var(--metal) 260deg, #fff 290deg, transparent 296deg);
+  animation: circle 2.4s linear infinite;
+}
+@keyframes circle {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.game .card:disabled > .edge *,
+.game .card:disabled > .edge *::before,
+.game .card:disabled > .edge::after {
+  animation-play-state: paused;
+}
+/* A blue ribbon with a white edge */
+.planned {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 8px;
+  width: 24px;
+  height: 36px;
+  filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 6px #35b8ff);
+}
+.planned::before,
+.planned::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  mask: url("/icons/plan.svg") center / contain no-repeat;
+}
+.planned::after {
+  inset: 0 3px 5px;
+  background: var(--act);
+}
+.stars {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px;
+  pointer-events: none;
+}
+/* Clear of the crest's wings, which hang lower with cost */
+.crest[data-cost="3"] + .stars {
+  padding-top: 12px;
+}
+.crest[data-cost="4"] + .stars {
+  padding-top: 16px;
+}
+.crest[data-cost="5"] + .stars {
+  padding-top: 20px;
+}
+.stars i {
+  width: 24px;
+  height: 24px;
+  margin-left: -2px;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 1px 3px #000);
+}
+.stars i::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(#fff, var(--metal) 70%);
+  clip-path: polygon(50% 2%, 62% 36%, 98% 37%, 69% 59%, 80% 94%, 50% 73%, 20% 94%, 31% 59%, 2% 37%, 38% 36%);
+}
+.sell {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  font: 500 28px/1 var(--name), sans-serif;
+  background: linear-gradient(90deg, transparent, #c4501c 20%, #e8772e 80%, transparent);
+  pointer-events: none;
+}
+.shop:has(.sell) > :not(.sell) {
+  visibility: hidden;
+}
+.sell .money {
+  font-size: 28px;
+}
+/* The team planner, over the board. Its portraits shrink with the window, so the shop stays in sight. */
+.planner {
+  --team: clamp(64px, calc(13.4vh - 32px), 88px);
+  --mate: clamp(28px, calc((100vh - 290px - var(--shop) - var(--team)) / 5), 56px);
+  position: absolute;
+  z-index: 5;
+  top: 56px;
+  left: 50%;
+  display: grid;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(1016px, 100vw - 48px);
+  max-height: calc(100vh - 56px - var(--shop));
+  padding: 16px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background: #1c1c1cf5;
+  box-shadow: 0 8px 32px #000a;
+  transform: translateX(-50%);
+}
+.planner > header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.planner h2 {
+  font: 500 28px/1 var(--name), sans-serif;
+}
+.planner > header b {
+  font: 400 20px/1 var(--figure), sans-serif;
+}
+.planner > header small,
+.reached small {
+  font-size: 14px;
+  color: var(--dim);
+}
+.game .planner > header button {
+  height: 32px;
+  min-width: 32px;
+  padding: 0 12px;
+  font: 400 16px/1 var(--name), sans-serif;
+  background: #ffffff1f;
+}
+.game .planner > header button:hover:enabled {
+  background: #ffffff33;
+}
+.game .planner > header button:disabled {
+  opacity: 0.45;
+}
+.team {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px;
+}
+.team li {
+  height: var(--team);
+  background: #ffffff0a;
+  box-shadow: inset 0 0 0 1px #ffffff2e;
+}
+.game .team button {
+  display: grid;
+  grid-template-rows: 1fr 24px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: color-mix(in srgb, var(--tint) 32%, var(--night));
+}
+.team .likeness {
+  position: static;
+}
+.team button > span:last-child {
+  padding: 0 4px;
+  overflow: hidden;
+  font: 400 14px/24px var(--name), sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game .team button:hover {
+  outline: 2px solid var(--bad);
+}
+.game .reached {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+  min-height: 60px;
+}
+.reached li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  font: 400 14px/1 var(--name), sans-serif;
+  color: var(--soft);
+  background: #ffffff14;
+}
+.reached li:not([data-tier="0"]) {
+  color: var(--ink);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tier) 45%, white), var(--tier) 60%);
+}
+.reached li:not([data-tier="0"]) small {
+  color: inherit;
+}
+.reached b {
+  font: 500 14px/1 var(--figure), sans-serif;
+}
+.game .reached small {
+  font-size: 12px;
+}
+.filter {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.game .filter button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 20px;
+  color: var(--soft);
+}
+.game .filter button:hover {
+  color: var(--white);
+  background: #ffffff1f;
+}
+.game .filter button[aria-pressed="true"] {
+  color: var(--white);
+  background: var(--act);
+}
+.roster {
+  display: grid;
+  gap: 4px;
+}
+.game .roster ul {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 4px;
+}
+.game .roster button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--mate);
+  padding: 0;
+}
+.game .roster button:hover:enabled {
+  outline: 2px solid var(--white);
+}
+.game .roster button[aria-pressed="true"] {
+  outline: 3px solid var(--act);
+}
+.roster button[data-dim],
+.roster button:disabled {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+.planner > header p {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 0 16px;
+}
+.planner > header p strong {
+  font: 500 20px/1 var(--name), sans-serif;
+  color: var(--tint, var(--white));
+}
+.planner > header p span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.notice {
+  position: absolute;
+  z-index: 5;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px !important;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--star);
+}
+@media (prefers-reduced-motion: reduce) {
+  .game * {
+    transition: none !important;
+  }
+  .band,
+  .news,
+  .band[data-kind="opening"],
+  .gloss::before,
+  .edge i::before,
+  .edge::after,
+  .flare,
+  .flare::before {
+    animation-name: none;
+  }
+  .flare {
+    display: none;
+  }
+  .band[data-kind="opening"] {
+    display: none;
+  }
+}

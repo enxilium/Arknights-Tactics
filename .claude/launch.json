@@ -1,0 +1,9 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "game", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    { "name": "server", "runtimeExecutable": "npm", "runtimeArgs": ["run", "server"], "port": 8787 },
+    { "name": "server-fast", "runtimeExecutable": "npm", "runtimeArgs": ["run", "server:fast"], "port": 8788 },
+    { "name": "site", "runtimeExecutable": "npm", "runtimeArgs": ["run", "site:preview"], "port": 8789 }
+  ]
+}

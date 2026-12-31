@@ -1,0 +1,8 @@
+{
+  // The site on Cloudflare Pages. `npm run site` fills the folder it serves.
+  "name": "tactics-playtest",
+  "pages_build_output_dir": "../../out",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "services": [{ "binding": "MATCH", "service": "tactics-match" }]
+}

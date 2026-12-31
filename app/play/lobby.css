@@ -1,0 +1,253 @@
+/* The front page and the lobby, on the deck of Rhodes Island. Spacing, type and colours are those of play.css. */
+.game.deck {
+  min-width: 0;
+  overflow: auto;
+  background:
+    linear-gradient(#141414b3, #14141400 40%, #14141400 60%, #141414e6),
+    url("/set/art/arena/rhodes.png") center / cover var(--night);
+}
+.deck button {
+  height: 48px;
+  padding: 0 24px;
+  font: 500 20px/1 var(--name), sans-serif;
+  white-space: nowrap;
+}
+.deck .go {
+  background: var(--act);
+}
+.deck .go:hover:enabled {
+  background: var(--press);
+}
+.deck .plain {
+  color: var(--ink);
+  background: var(--sheet);
+}
+.deck .plain:hover:enabled {
+  color: var(--press);
+}
+.deck button:disabled {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.deck .fan-notice {
+  inset: auto auto 24px 24px;
+  text-align: left;
+  background: none;
+  transform: none;
+}
+
+/* Front page */
+.home {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  width: min(440px, 100%);
+  padding: 48px 32px 96px;
+  background: var(--shade);
+}
+.deck .home h1 {
+  margin-bottom: 16px;
+  font: 300 40px/1 var(--figure), sans-serif;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.home h1 b {
+  display: block;
+  font: 500 72px/1.1 var(--name), sans-serif;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  color: var(--soft);
+}
+.field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  font: 400 20px/1 var(--name), sans-serif;
+  color: var(--white);
+  background: #00000066;
+  border: 0;
+  border-bottom: 2px solid var(--rule);
+  border-radius: 0;
+}
+.field input:focus {
+  outline: 0;
+  border-color: var(--act);
+}
+.field .code {
+  font: 500 28px/1 var(--figure), sans-serif;
+  letter-spacing: 8px;
+}
+.join {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+.join button {
+  width: 96px;
+}
+.deck .problem {
+  padding: 8px 12px;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--star);
+}
+.wait {
+  font-size: 20px;
+}
+.home .plain:last-child {
+  justify-self: start;
+}
+.doctor {
+  aspect-ratio: 212 / 333;
+  background: url("/doctor.png") center / contain no-repeat;
+}
+.deck > .doctor {
+  position: absolute;
+  left: max(56vw, 520px);
+  bottom: 12vh;
+  height: 36vh;
+  filter: drop-shadow(0 12px 6px #00000080);
+}
+
+/* Lobby */
+.lobby-code {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.lobby-code span {
+  font: 400 20px/1 var(--name), sans-serif;
+}
+.lobby-code strong {
+  margin-right: -16px;
+  font: 500 72px/1 var(--figure), sans-serif;
+  letter-spacing: 16px;
+  user-select: text;
+}
+.lobby-code button {
+  margin-top: 8px;
+}
+.game .crew {
+  position: absolute;
+  left: 50%;
+  bottom: 136px;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: min(1240px, 100% - 32px);
+  transform: translateX(-50%);
+}
+.crew li {
+  position: relative;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 8px;
+  height: 200px;
+}
+/* Where someone stands, as on the carousel */
+.crew li::before {
+  content: "";
+  position: absolute;
+  bottom: -12px;
+  width: 104px;
+  height: 36px;
+  background: #14141466;
+  border: 2px solid #ffffff80;
+  border-radius: 50%;
+}
+.crew li[data-you]::before {
+  border-color: var(--act);
+}
+.crew .doctor {
+  position: relative;
+  height: 120px;
+}
+.crew li[data-away] .doctor {
+  opacity: 0.4;
+}
+.nameplate {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 8px;
+  font: 500 16px/1.25 var(--name), sans-serif;
+  white-space: nowrap;
+  background: var(--night);
+}
+.nameplate em {
+  font: 400 12px/1 var(--text), sans-serif;
+  color: var(--star);
+}
+.crew li[data-you] .nameplate {
+  background: var(--act);
+}
+.crew li[data-you] em {
+  color: var(--white);
+}
+.launch {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--shade);
+}
+.launch p {
+  font-size: 16px;
+}
+.launch > :first-child {
+  justify-self: start;
+}
+.launch > :last-child {
+  justify-self: end;
+}
+.launch > p:nth-child(2) {
+  justify-self: center;
+}
+
+@media (max-width: 900px) {
+  .deck > .doctor {
+    display: none;
+  }
+  .home {
+    width: 100%;
+  }
+  .game .crew {
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 24px;
+  }
+  .crew li {
+    height: 128px;
+  }
+  .crew .doctor {
+    height: 72px;
+  }
+  .crew li::before {
+    width: 72px;
+    height: 24px;
+  }
+  .nameplate {
+    flex-direction: column;
+    gap: 0;
+    font-size: 14px;
+  }
+  .launch {
+    grid-template-columns: auto 1fr;
+  }
+  .launch > p:nth-child(2) {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+}

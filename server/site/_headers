@@ -1,0 +1,15 @@
+/*
+  X-Robots-Tag: noindex
+
+/_next/static/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# Art loads from the browser's cache, and a newer version arrives in the background.
+/set/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+/set/manifest.json
+  ! Cache-Control
+  Cache-Control: no-cache

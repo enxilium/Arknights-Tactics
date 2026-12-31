@@ -1,0 +1,543 @@
+{
+  "talulah": [
+    {"source":"charpack/char_4247_oxi_2","name":"Elite 2","small":"charpack/char_4247_oxi_2b","size":[3300,3300],"crop":[1300,1480,440]},
+    {"source":"charpack/char_4247_oxi_1","name":"Elite 1","size":[1408,1408],"crop":[563,33,458]}
+  ],
+  "patriot": [
+    {"source":"avgs/npcs/avg_npc_025_1_1","name":"Expression 1","set":"Story art","size":[1024,1024],"crop":[180,-44,600]},
+    {"source":"avgs/npcs/avg_npc_025_1_3","name":"Expression 2","set":"Story art","size":[1024,1024],"crop":[180,-44,600]}
+  ],
+  "raidian": [
+    {"source":"charpack/char_4195_radian_2","name":"Elite 2","small":"charpack/char_4195_radian_2b","size":[1920,1920],"crop":[596,526,502]},
+    {"source":"charpack/char_4195_radian_1","name":"Elite 1","size":[1148,1148],"crop":[390,8,437]},
+    {"source":"charpack/char_4195_radian_game_8","name":"乱数法则","small":"charpack/char_4195_radian_game_8b","size":[2560,2560],"crop":[1101,896,512]}
+  ],
+  "frostnova": [
+    {"source":"avgs/npcs/avg_1505_frstar_1_1_1","name":"Expression 1","set":"Story art","size":[1024,1024],"crop":[363,54,396]},
+    {"source":"avgs/npcs/char_1505_frstar_1_1","name":"Expression 2","set":"Story art","size":[1024,1024],"crop":[363,54,396]},
+    {"source":"avgs/npcs/char_1505_frstar_1_3","name":"Expression 3","set":"Story art","size":[1024,1024],"crop":[363,54,396]},
+    {"source":"avgs/npcs/char_1505_frstar_1_4","name":"Expression 4","set":"Story art","size":[1024,1024],"crop":[363,54,396]},
+    {"source":"avgs/npcs/char_1505_frstar_1_5","name":"Expression 5","set":"Story art","size":[1024,1024],"crop":[363,54,396]},
+    {"source":"avgs/npcs/char_1505_frstar_1_6","name":"Expression 6","set":"Story art","size":[1024,1024],"crop":[363,54,396]},
+    {"source":"avgs/npcs/char_1505_frstar_1_7","name":"Expression 7","set":"Story art","size":[1024,1024],"crop":[363,54,396]},
+    {"source":"avgs/npcs/char_1505_frstar_1_8","name":"Expression 8","set":"Story art","size":[1024,1024],"crop":[363,54,396]},
+    {"source":"avgs/npcs/char_1505_frstar_1_9","name":"Expression 9","set":"Story art","size":[1024,1024],"crop":[363,54,396]},
+    {"source":"avgs/npcs/char_1505_frstar_1_10","name":"Expression 10","set":"Story art","size":[1024,1024],"crop":[363,54,396]}
+  ],
+  "crownslayer": [
+    {"source":"charpack/char_1502_crosly_2","name":"Elite 2","small":"charpack/char_1502_crosly_2b","size":[2560,2560],"crop":[1044,1036,440]},
+    {"source":"charpack/char_1502_crosly_1","name":"Elite 1","size":[1324,1324],"crop":[391,-28,443]},
+    {"source":"charpack/char_1502_crosly_iteration_5","name":"夜之终局","small":"charpack/char_1502_crosly_iteration_5b","size":[2560,2560],"crop":[883,861,410]}
+  ],
+  "faust": [
+    {"source":"avgs/npcs/char_1508_Faust_1_1","name":"Expression 1","set":"Story art","size":[1024,1024],"crop":[308,60,350]}
+  ],
+  "zima": [
+    {"source":"charpack/char_115_headbr_2","name":"Elite 2","size":[1500,1500],"crop":[399,105,464]},
+    {"source":"charpack/char_115_headbr_1","name":"Elite 1","size":[1320,1320],"crop":[402,6,503]},
+    {"source":"charpack/char_115_headbr_it_1","name":"Ursus IO79","small":"charpack/char_115_headbr_it_1b","size":[2048,2048],"crop":[786,455,549]},
+    {"source":"charpack/char_115_headbr_marthe_2","name":"Ready to Go","small":"charpack/char_115_headbr_marthe_2b","size":[2048,2048],"crop":[765,524,519]},
+    {"source":"charpack/char_1051_headb2_2","name":"Elite 2","set":"Zima the Raging Tide","small":"charpack/char_1051_headb2_2b","size":[2560,2560],"crop":[963,805,480]},
+    {"source":"charpack/char_1051_headb2_1","name":"Elite 1","set":"Zima the Raging Tide","size":[1400,1400],"crop":[385,46,490]}
+  ],
+  "mephisto": [
+    {"source":"avgs/npcs/char_1507_Mephisto_1_1","name":"Expression 1","set":"Story art","size":[1024,1024],"crop":[324,61,360]},
+    {"source":"avgs/npcs/char_1507_Mephisto_1_2","name":"Expression 2","set":"Story art","size":[1024,1024],"crop":[324,61,360]},
+    {"source":"avgs/npcs/char_1507_Mephisto_1_3","name":"Expression 3","set":"Story art","size":[1024,1024],"crop":[324,61,360]},
+    {"source":"avgs/npcs/char_1507_Mephisto_1_4","name":"Expression 4","set":"Story art","size":[1024,1024],"crop":[324,61,360]},
+    {"source":"avgs/npcs/char_1507_Mephisto_1_5","name":"Expression 5","set":"Story art","size":[1024,1024],"crop":[324,61,360]}
+  ],
+  "theresis": [
+    {"source":"avgs/npcs/avg_npc_1297_1_1_1","name":"Expression 1","set":"Story art","size":[1328,1328],"crop":[495,-13,460]},
+    {"source":"avgs/npcs/avg_npc_1297_1_2_1","name":"Expression 2","set":"Story art","size":[1328,1328],"crop":[495,-13,460]},
+    {"source":"avgs/npcs/avg_npc_1297_1_3_1","name":"Expression 3","set":"Story art","size":[1328,1328],"crop":[495,-13,460]},
+    {"source":"avgs/npcs/avg_npc_1297_1_4_1","name":"Expression 4","set":"Story art","size":[1328,1328],"crop":[495,-13,460]},
+    {"source":"avgs/npcs/avg_npc_1297_1_5_1","name":"Expression 5","set":"Story art","size":[1328,1328],"crop":[495,-13,460]},
+    {"source":"avgs/npcs/avg_npc_1297_1_6_1","name":"Expression 6","set":"Story art","size":[1328,1328],"crop":[495,-13,460]},
+    {"source":"avgs/npcs/avg_npc_1297_1_7_1","name":"Expression 7","set":"Story art","size":[1328,1328],"crop":[495,-13,460]},
+    {"source":"avgs/npcs/avg_npc_1297_1_8_1","name":"Expression 8","set":"Story art","size":[1328,1328],"crop":[495,-13,460]},
+    {"source":"avgs/npcs/avg_npc_1297_1_9_1","name":"Expression 9","set":"Story art","size":[1328,1328],"crop":[495,-13,460]},
+    {"source":"avgs/npcs/avg_npc_1297_1_10_1","name":"Expression 10","set":"Story art","size":[1328,1328],"crop":[495,-13,460]}
+  ],
+  "closure": [
+    {"source":"charpack/char_4228_closur_2","name":"Elite 2","small":"charpack/char_4228_closur_2b","size":[2392,2392],"crop":[900,870,520]},
+    {"source":"charpack/char_4228_closur_1","name":"Elite 1","size":[1440,1440],"crop":[540,175,468]}
+  ],
+  "logos": [
+    {"source":"charpack/char_4133_logos_2","name":"Elite 2","small":"charpack/char_4133_logos_2b","size":[2560,2560],"crop":[1427,679,376]},
+    {"source":"charpack/char_4133_logos_1","name":"Elite 1","small":"charpack/char_4133_logos_1b","size":[1524,1524],"crop":[530,21,437]},
+    {"source":"charpack/char_4133_logos_ambienceSynesthesia_6","name":"Radiant Serenity","small":"charpack/char_4133_logos_ambienceSynesthesia_6b","size":[2380,2380],"crop":[1003,769,441]},
+    {"source":"charpack/char_4133_logos_sale_21","name":"栖玄羽","small":"charpack/char_4133_logos_sale_21b","size":[2800,2800],"crop":[1169,724,630]}
+  ],
+  "warfarin": [
+    {"source":"charpack/char_171_bldsk_2","name":"Elite 2","small":"charpack/char_171_bldsk_2b","size":[2048,2048],"crop":[815,262,492]},
+    {"source":"charpack/char_171_bldsk_1","name":"Elite 1","size":[1200,1200],"crop":[413,-45,465]},
+    {"source":"charpack/char_171_bldsk_summer_7","name":"Casual Vacation HD31","small":"charpack/char_171_bldsk_summer_7b","size":[2048,2048],"crop":[546,388,492]},
+    {"source":"charpack/char_171_bldsk_witch_1","name":"the feast","small":"charpack/char_171_bldsk_witch_1b","size":[2048,2048],"crop":[720,551,441]}
+  ],
+  "mudrock": [
+    {"source":"charpack/char_311_mudrok_2","name":"Elite 2","small":"charpack/char_311_mudrok_2b","size":[2048,2048],"crop":[895,710,376]},
+    {"source":"charpack/char_311_mudrok_1","name":"Elite 1","size":[1384,1384],"crop":[449,89,453]},
+    {"source":"charpack/char_311_mudrok_ambienceSynesthesia_2","name":"Obsidian","small":"charpack/char_311_mudrok_ambienceSynesthesia_2b","size":[2048,2048],"crop":[933,243,493]},
+    {"source":"charpack/char_311_mudrok_summer_6","name":"Silent Night DN06","small":"charpack/char_311_mudrok_summer_6b","size":[2048,2048],"crop":[885,464,483]},
+    {"source":"charpack/char_311_mudrok_wild_10","name":"Rubble","small":"charpack/char_311_mudrok_wild_10b","size":[1896,1896],"crop":[651,425,455]}
+  ],
+  "ines": [
+    {"source":"charpack/char_4087_ines_2","name":"Elite 2","small":"charpack/char_4087_ines_2b","size":[2560,2560],"crop":[957,787,412]},
+    {"source":"charpack/char_4087_ines_1","name":"Elite 1","small":"charpack/char_4087_ines_1b","size":[2048,2048],"crop":[664,-35,679]},
+    {"source":"charpack/char_4087_ines_ambienceSynesthesia_5","name":"Melodic Flutter","small":"charpack/char_4087_ines_ambienceSynesthesia_5b","size":[2560,2560],"crop":[1058,758,420]},
+    {"source":"charpack/char_4087_ines_boc_8","name":"Under the Flaming Dome","small":"charpack/char_4087_ines_boc_8b","size":[2560,2560],"crop":[1133,751,356]}
+  ],
+  "w": [
+    {"source":"charpack/char_113_cqbw_2","name":"Elite 2","small":"charpack/char_113_cqbw_2b","size":[2048,2048],"crop":[701,565,348]},
+    {"source":"charpack/char_113_cqbw_1","name":"Elite 1","size":[1352,1352],"crop":[492,31,433]},
+    {"source":"charpack/char_113_cqbw_epoque_7","name":"Fugue","small":"charpack/char_113_cqbw_epoque_7b","size":[2048,2048],"crop":[658,603,426]},
+    {"source":"charpack/char_1035_wisdel_2","name":"Elite 2","set":"Wiš'adel","small":"charpack/char_1035_wisdel_2b","size":[2560,2560],"crop":[973,972,394]},
+    {"source":"charpack/char_1035_wisdel_1","name":"Elite 1","set":"Wiš'adel","small":"charpack/char_1035_wisdel_1b","size":[1624,1624],"crop":[632,345,429]},
+    {"source":"charpack/char_1035_wisdel_game_9","name":"绝对主角","set":"Wiš'adel","size":[1024,1024],"crop":[13,60,998]},
+    {"source":"charpack/char_1035_wisdel_sale_14","name":"Supernova","set":"Wiš'adel","small":"charpack/char_1035_wisdel_sale_14b","size":[2560,2560],"crop":[1118,841,353]}
+  ],
+  "hoederer": [
+    {"source":"charpack/char_4088_hodrer_2","name":"Elite 2","small":"charpack/char_4088_hodrer_2b","size":[2560,2560],"crop":[1166,940,278]},
+    {"source":"charpack/char_4088_hodrer_1","name":"Elite 1","small":"charpack/char_4088_hodrer_1b","size":[2048,2048],"crop":[470,-23,602]},
+    {"source":"charpack/char_4088_hodrer_sightseer_1","name":"Courtyard of Neka","small":"charpack/char_4088_hodrer_sightseer_1b","size":[2560,2560],"crop":[1117,537,392]}
+  ],
+  "damazti": [
+    {"source":"avgs/npcs/avg_npc_426_1_1_1","name":"Expression 1","set":"Story art","size":[1024,1024],"crop":[324,-36,400]},
+    {"source":"avgs/npcs/avg_npc_426_1_1_2","name":"Expression 2","set":"Story art","size":[1024,1024],"crop":[324,-36,400]},
+    {"source":"avgs/npcs/avg_npc_426_1_2_1","name":"Expression 3","set":"Story art","size":[1024,1024],"crop":[324,-36,400]},
+    {"source":"avgs/npcs/avg_npc_426_1_3_1","name":"Expression 4","set":"Story art","size":[1024,1024],"crop":[324,-36,400]},
+    {"source":"avgs/npcs/avg_npc_426_1_4_1","name":"Expression 5","set":"Story art","size":[1024,1024],"crop":[324,-36,400]},
+    {"source":"avgs/npcs/avg_npc_426_1_5_1","name":"Expression 6","set":"Story art","size":[1024,1024],"crop":[324,-36,400]},
+    {"source":"avgs/npcs/avg_npc_426_1_6_1","name":"Expression 7","set":"Story art","size":[1024,1024],"crop":[324,-36,400]},
+    {"source":"avgs/npcs/avg_npc_426_1_8_1","name":"Expression 8","set":"Story art","size":[1024,1024],"crop":[324,-36,400]},
+    {"source":"avgs/npcs/avg_npc_426_1_9_1","name":"Expression 9","set":"Story art","size":[1024,1024],"crop":[324,-36,400]},
+    {"source":"avgs/npcs/avg_npc_426_1_10_1","name":"Expression 10","set":"Story art","size":[1024,1024],"crop":[324,-36,400]}
+  ],
+  "nightingale": [
+    {"source":"charpack/char_179_cgbird_2","name":"Elite 2","small":"charpack/char_179_cgbird_2b","size":[2048,2048],"crop":[902,474,402]},
+    {"source":"charpack/char_179_cgbird_1","name":"Elite 1","size":[1396,1396],"crop":[470,150,431]},
+    {"source":"charpack/char_179_cgbird_sightseer_1","name":"Iakhu of Flows","small":"charpack/char_179_cgbird_sightseer_1b","size":[2176,2176],"crop":[672,641,429]},
+    {"source":"charpack/char_179_cgbird_witch_1","name":"an elegy","small":"charpack/char_179_cgbird_witch_1b","size":[2048,2048],"crop":[745,461,520]}
+  ],
+  "stormeye": [
+    {"source":"charpack/char_511_asnipe_1","name":"Elite 1","size":[1024,1024],"crop":[309,8,380]}
+  ],
+  "shu": [
+    {"source":"charpack/char_2025_shu_2","name":"Elite 2","small":"charpack/char_2025_shu_2b","size":[2048,2048],"crop":[846,650,438]},
+    {"source":"charpack/char_2025_shu_1","name":"Elite 1","small":"charpack/char_2025_shu_1b","size":[1464,1464],"crop":[528,44,437]},
+    {"source":"charpack/char_2025_shu_nian_11","name":"Spring Feast","small":"charpack/char_2025_shu_nian_11b","size":[1792,1792],"crop":[687,525,463]},
+    {"source":"charpack/char_2025_shu_nlc_1","name":"源远流长","small":"charpack/char_2025_shu_nlc_1b","size":[2108,2108],"crop":[764,414,474]}
+  ],
+  "dusk": [
+    {"source":"charpack/char_2015_dusk_2","name":"Elite 2","small":"charpack/char_2015_dusk_2b","size":[2048,2048],"crop":[825,561,344]},
+    {"source":"charpack/char_2015_dusk_1","name":"Elite 1","small":"charpack/char_2015_dusk_1b","size":[2048,2048],"crop":[676,14,685]},
+    {"source":"charpack/char_2015_dusk_nian_7","name":"Everything Is a Miracle","small":"charpack/char_2015_dusk_nian_7b","size":[2048,2048],"crop":[810,313,466]},
+    {"source":"charpack/char_2015_dusk_nian_12","name":"青玉砚","small":"charpack/char_2015_dusk_nian_12b","size":[2560,2560],"crop":[960,752,448]}
+  ],
+  "nian": [
+    {"source":"charpack/char_2014_nian_2","name":"Elite 2","small":"charpack/char_2014_nian_2b","size":[2260,2260],"crop":[934,732,298]},
+    {"source":"charpack/char_2014_nian_1","name":"Elite 1","small":"charpack/char_2014_nian_1b","size":[2048,2048],"crop":[636,157,666]},
+    {"source":"charpack/char_2014_nian_cfa_1","name":"Thunderbolt Director","small":"charpack/char_2014_nian_cfa_1b","size":[2300,2300],"crop":[895,467,451]},
+    {"source":"charpack/char_2014_nian_nian_4","name":"Unfettered Freedom","small":"charpack/char_2014_nian_nian_4b","size":[2048,2048],"crop":[879,355,497]}
+  ],
+  "wang": [
+    {"source":"charpack/char_2027_wang_2","name":"Elite 2","small":"charpack/char_2027_wang_2b","size":[2544,2544],"crop":[1037,740,460]},
+    {"source":"charpack/char_2027_wang_1","name":"Elite 1","small":"charpack/char_2027_wang_1b","size":[1472,1472],"crop":[651,48,442]}
+  ],
+  "shuo": [
+    {"source":"charpack/char_2024_chyue_2","name":"Elite 2","small":"charpack/char_2024_chyue_2b","size":[2500,2500],"crop":[1018,725,394]},
+    {"source":"charpack/char_2024_chyue_1","name":"Elite 1","small":"charpack/char_2024_chyue_1b","size":[2048,2048],"crop":[768,26,569]},
+    {"source":"charpack/char_2024_chyue_cfa_1","name":"All-Round Actor","small":"charpack/char_2024_chyue_cfa_1b","size":[1536,1536],"crop":[504,508,433]},
+    {"source":"charpack/char_2024_chyue_nian_10","name":"Alighting","small":"charpack/char_2024_chyue_nian_10b","size":[2352,2352],"crop":[944,830,403]}
+  ],
+  "ling": [
+    {"source":"charpack/char_2023_ling_2","name":"Elite 2","small":"charpack/char_2023_ling_2b","size":[2312,2312],"crop":[907,747,332]},
+    {"source":"charpack/char_2023_ling_1","name":"Elite 1","small":"charpack/char_2023_ling_1b","size":[2048,2048],"crop":[789,293,540]},
+    {"source":"charpack/char_2023_ling_ncg_1","name":"Towering is Cliff of Nostalgia","small":"charpack/char_2023_ling_ncg_1b","size":[2560,2560],"crop":[1073,809,371]},
+    {"source":"charpack/char_2023_ling_nian_9","name":"It Does Wash the Strings","small":"charpack/char_2023_ling_nian_9b","size":[2048,2048],"crop":[845,656,333]},
+    {"source":"charpack/char_2023_ling_nian_12","name":"方遒卷","small":"charpack/char_2023_ling_nian_12b","size":[2560,2560],"crop":[1034,850,480]}
+  ],
+  "yu": [
+    {"source":"charpack/char_2026_yu_2","name":"Elite 2","small":"charpack/char_2026_yu_2b","size":[2560,2560],"crop":[1178,779,414]},
+    {"source":"charpack/char_2026_yu_1","name":"Elite 1","size":[1356,1356],"crop":[455,7,455]},
+    {"source":"charpack/char_2026_yu_nian_12","name":"愿清晓","small":"charpack/char_2026_yu_nian_12b","size":[2252,2252],"crop":[856,695,507]}
+  ],
+  "zuole": [
+    {"source":"charpack/char_4121_zuole_2","name":"Elite 2","small":"charpack/char_4121_zuole_2b","size":[2432,2432],"crop":[974,514,436]},
+    {"source":"charpack/char_4121_zuole_1","name":"Elite 1","small":"charpack/char_4121_zuole_1b","size":[1468,1468],"crop":[482,-35,457]},
+    {"source":"charpack/char_4121_zuole_nian_11","name":"Youthful Journey","small":"charpack/char_4121_zuole_nian_11b","size":[2560,2560],"crop":[894,548,399]},
+    {"source":"charpack/char_4121_zuole_sale_16","name":"无息破局","small":"charpack/char_4121_zuole_sale_16b","size":[2560,2560],"crop":[1027,856,480]}
+  ],
+  "leizi": [
+    {"source":"charpack/char_306_leizi_2","name":"Elite 2","small":"charpack/char_306_leizi_2b","size":[2048,2048],"crop":[882,550,414]},
+    {"source":"charpack/char_306_leizi_1","name":"Elite 1","size":[1024,1024],"crop":[346,86,311]},
+    {"source":"charpack/char_306_leizi_game_3","name":"The Archivist and Her Pilgrimage","small":"charpack/char_306_leizi_game_3b","size":[2148,2148],"crop":[708,668,436]},
+    {"source":"charpack/char_1043_leizi2_2","name":"Elite 2","set":"Leizi the Thunderbringer","small":"charpack/char_1043_leizi2_2b","size":[2560,2560],"crop":[794,696,423]},
+    {"source":"charpack/char_1043_leizi2_1","name":"Elite 1","set":"Leizi the Thunderbringer","size":[1364,1364],"crop":[482,36,429]},
+    {"source":"charpack/char_1043_leizi2_game_8","name":"血翼蔷薇","set":"Leizi the Thunderbringer","small":"charpack/char_1043_leizi2_game_8b","size":[2336,2336],"crop":[964,596,467]}
+  ],
+  "lemuen": [
+    {"source":"charpack/char_4193_lemuen_2","name":"Elite 2","small":"charpack/char_4193_lemuen_2b","size":[2176,2176],"crop":[862,754,456]},
+    {"source":"charpack/char_4193_lemuen_1","name":"Elite 1","size":[1196,1196],"crop":[268,22,470]},
+    {"source":"charpack/char_4193_lemuen_ambienceSynesthesia_7","name":"暮星安魂曲","small":"charpack/char_4193_lemuen_ambienceSynesthesia_7b","size":[2168,2168],"crop":[867,509,434]}
+  ],
+  "exusiai": [
+    {"source":"charpack/char_103_angel_2","name":"Elite 2","size":[1280,1280],"crop":[396,44,498]},
+    {"source":"charpack/char_103_angel_1","name":"Elite 1","size":[1280,1280],"crop":[384,-5,500]},
+    {"source":"charpack/char_103_angel_kfc_1","name":"City Rider","small":"charpack/char_103_angel_kfc_1b","size":[2048,2048],"crop":[728,92,603]},
+    {"source":"charpack/char_103_angel_sale_8","name":"Midnight Delivery","small":"charpack/char_103_angel_sale_8b","size":[2048,2048],"crop":[865,489,414]},
+    {"source":"charpack/char_103_angel_wild_1","name":"Wild Operation","small":"charpack/char_103_angel_wild_1b","size":[2048,2048],"crop":[687,9,664]},
+    {"source":"charpack/char_1041_angel2_2","name":"Elite 2","set":"Exusiai the New Covenant","small":"charpack/char_1041_angel2_2b","size":[2560,2560],"crop":[1164,820,359]},
+    {"source":"charpack/char_1041_angel2_1","name":"Elite 1","set":"Exusiai the New Covenant","small":"charpack/char_1041_angel2_1b","size":[1360,1360],"crop":[485,19,440]},
+    {"source":"charpack/char_1041_angel2_iteration_6","name":"寻翼之歌","set":"Exusiai the New Covenant","small":"charpack/char_1041_angel2_iteration_6b","size":[2560,2560],"crop":[1104,955,416]},
+    {"source":"charpack/char_1041_angel2_iteration_6_sp","name":"寻翼之歌 (alternate)","set":"Exusiai the New Covenant","small":"charpack/char_1041_angel2_iteration_6_spb","size":[1496,1496],"crop":[468,62,486]}
+  ],
+  "miksaparato": [
+    {"source":"charpack/char_4194_rmixer_2","name":"Elite 2","small":"charpack/char_4194_rmixer_2b","size":[2560,2560],"crop":[1084,964,290]},
+    {"source":"charpack/char_4194_rmixer_1","name":"Elite 1","small":"charpack/char_4194_rmixer_1b","size":[1684,1684],"crop":[709,17,478]},
+    {"source":"charpack/char_4194_rmixer_boc_12","name":"天穹肇始","small":"charpack/char_4194_rmixer_boc_12b","size":[2356,2356],"crop":[854,689,471]}
+  ],
+  "enforcer": [
+    {"source":"charpack/char_4036_forcer_2","name":"Elite 2","small":"charpack/char_4036_forcer_2b","size":[2048,2048],"crop":[856,383,470]},
+    {"source":"charpack/char_4036_forcer_1","name":"Elite 1","small":"charpack/char_4036_forcer_1b","size":[2048,2048],"crop":[679,35,573]},
+    {"source":"charpack/char_4036_forcer_epoque_20","name":"Paper Wing","small":"charpack/char_4036_forcer_epoque_20b","size":[2048,2048],"crop":[729,500,547]}
+  ],
+  "executor": [
+    {"source":"charpack/char_279_excu_2","name":"Elite 2","small":"charpack/char_279_excu_2b","size":[2448,2448],"crop":[1136,854,384]},
+    {"source":"charpack/char_279_excu_1","name":"Elite 1","size":[1548,1548],"crop":[518,-19,458]},
+    {"source":"charpack/char_279_excu_boc_1","name":"Titleless Code","small":"charpack/char_279_excu_boc_1b","size":[2248,2248],"crop":[702,813,400]}
+  ],
+  "andoain": [
+    {"source":"avgs/npcs/avg_npc_351_1_1_1","name":"Expression 1","set":"Story art","size":[1024,1024],"crop":[334,-11,380]},
+    {"source":"avgs/npcs/avg_npc_351_1_2_1","name":"Expression 2","set":"Story art","size":[1024,1024],"crop":[334,-11,380]},
+    {"source":"avgs/npcs/avg_npc_351_1_3_1","name":"Expression 3","set":"Story art","size":[1024,1024],"crop":[334,-11,380]},
+    {"source":"avgs/npcs/avg_npc_351_1_4_1","name":"Expression 4","set":"Story art","size":[1024,1024],"crop":[334,-11,380]},
+    {"source":"avgs/npcs/avg_npc_351_1_5_1","name":"Expression 5","set":"Story art","size":[1024,1024],"crop":[334,-11,380]},
+    {"source":"avgs/npcs/avg_npc_351_1_6_1","name":"Expression 6","set":"Story art","size":[1024,1024],"crop":[334,-11,380]},
+    {"source":"avgs/npcs/avg_npc_351_1_7_1","name":"Expression 7","set":"Story art","size":[1024,1024],"crop":[334,-11,380]},
+    {"source":"avgs/npcs/avg_npc_351_1_8_1","name":"Expression 8","set":"Story art","size":[1024,1024],"crop":[334,-11,380]},
+    {"source":"avgs/npcs/avg_npc_351_1_9_1","name":"Expression 9","set":"Story art","size":[1024,1024],"crop":[334,-11,380]}
+  ],
+  "insider": [
+    {"source":"charpack/char_498_inside_2","name":"Elite 2","small":"charpack/char_498_inside_2b","size":[2048,2048],"crop":[1052,428,330]},
+    {"source":"charpack/char_498_inside_1","name":"Elite 1","small":"charpack/char_498_inside_1b","size":[2048,2048],"crop":[740,40,546]},
+    {"source":"charpack/char_498_inside_kitchen_2","name":"Sweet Jackpot","small":"charpack/char_498_inside_kitchen_2b","size":[1920,1920],"crop":[840,497,422]},
+    {"source":"charpack/char_498_inside_summer_22","name":"悠然假日 HDm25","small":"charpack/char_498_inside_summer_22b","size":[1724,1724],"crop":[323,481,474]}
+  ],
+  "mostima": [
+    {"source":"charpack/char_213_mostma_2","name":"Elite 2","small":"charpack/char_213_mostma_2b","size":[2252,2252],"crop":[1094,913,334]},
+    {"source":"charpack/char_213_mostma_1","name":"Elite 1","size":[1360,1360],"crop":[443,34,487]},
+    {"source":"charpack/char_213_mostma_ambienceSynesthesia_6","name":"Ethereal Harmony","small":"charpack/char_213_mostma_ambienceSynesthesia_6b","size":[2408,2408],"crop":[1031,781,422]},
+    {"source":"charpack/char_213_mostma_epoque_5","name":"Spellbreaker","small":"charpack/char_213_mostma_epoque_5b","size":[2048,2048],"crop":[788,425,480]}
+  ],
+  "chen": [
+    {"source":"charpack/char_010_chen_2","name":"Elite 2","small":"charpack/char_010_chen_2b","size":[2048,2048],"crop":[778,652,402]},
+    {"source":"charpack/char_010_chen_1","name":"Elite 1","size":[1200,1200],"crop":[394,10,417]},
+    {"source":"charpack/char_010_chen_nian_2","name":"Ageless Afterglow","small":"charpack/char_010_chen_nian_2b","size":[2048,2048],"crop":[859,274,624]},
+    {"source":"charpack/char_010_chen_sale_10","name":"After Storm","small":"charpack/char_010_chen_sale_10b","size":[2444,2444],"crop":[992,487,448]},
+    {"source":"charpack/char_1013_chen2_2","name":"Elite 2","set":"Ch'en the Holungday","small":"charpack/char_1013_chen2_2b","size":[2048,2048],"crop":[696,659,438]},
+    {"source":"charpack/char_1013_chen2_1","name":"Elite 1","set":"Ch'en the Holungday","small":"charpack/char_1013_chen2_1b","size":[2048,2048],"crop":[839,144,605]},
+    {"source":"charpack/char_1013_chen2_boc_6","name":"Ten Thousand Mountains","set":"Ch'en the Holungday","small":"charpack/char_1013_chen2_boc_6b","size":[2048,2048],"crop":[820,630,412]},
+    {"source":"charpack/char_1013_chen2_summer_20","name":"悠然假日 HD79","set":"Ch'en the Holungday","small":"charpack/char_1013_chen2_summer_20b","size":[2304,2304],"crop":[986,632,420]},
+    {"source":"charpack/char_1050_chen3_2","name":"Elite 2","set":"Ch'en the Dawnstreak","small":"charpack/char_1050_chen3_2b","size":[2560,2560],"crop":[1037,995,448]},
+    {"source":"charpack/char_1050_chen3_1","name":"Elite 1","set":"Ch'en the Dawnstreak","size":[1356,1356],"crop":[610,78,407]}
+  ],
+  "lin": [
+    {"source":"charpack/char_4080_lin_2","name":"Elite 2","small":"charpack/char_4080_lin_2b","size":[2048,2048],"crop":[978,644,404]},
+    {"source":"charpack/char_4080_lin_1","name":"Elite 1","small":"charpack/char_4080_lin_1b","size":[2048,2048],"crop":[546,-11,626]},
+    {"source":"charpack/char_4080_lin_littlePony_1","name":"求知的魔法","small":"charpack/char_4080_lin_littlePony_1b","size":[2524,2524],"crop":[1117,707,505]},
+    {"source":"charpack/char_4080_lin_nian_10","name":"Heavenly Mirage","small":"charpack/char_4080_lin_nian_10b","size":[2516,2516],"crop":[1078,645,435]},
+    {"source":"charpack/char_4080_lin_summer_19","name":"夏卉 FA137","small":"charpack/char_4080_lin_summer_19b","size":[2304,2304],"crop":[1224,837,406]}
+  ],
+  "swire": [
+    {"source":"charpack/char_308_swire_2","name":"Elite 2","small":"charpack/char_308_swire_2b","size":[2048,2048],"crop":[926,653,406]},
+    {"source":"charpack/char_308_swire_1","name":"Elite 1","size":[1288,1288],"crop":[395,-40,484]},
+    {"source":"charpack/char_308_swire_nian_2","name":"Honor and Splendor","small":"charpack/char_308_swire_nian_2b","size":[2048,2048],"crop":[755,576,517]},
+    {"source":"charpack/char_1033_swire2_2","name":"Elite 2","set":"Swire the Elegant Wit","small":"charpack/char_1033_swire2_2b","size":[2560,2560],"crop":[1339,1029,396]},
+    {"source":"charpack/char_1033_swire2_1","name":"Elite 1","set":"Swire the Elegant Wit","small":"charpack/char_1033_swire2_1b","size":[2048,2048],"crop":[643,3,644]},
+    {"source":"charpack/char_1033_swire2_ambienceSynesthesia_4","name":"Rhythmic Blocks","set":"Swire the Elegant Wit","small":"charpack/char_1033_swire2_ambienceSynesthesia_4b","size":[2352,2352],"crop":[921,590,449]},
+    {"source":"charpack/char_1033_swire2_nlc_1","name":"盛世之象","set":"Swire the Elegant Wit","small":"charpack/char_1033_swire2_nlc_1b","size":[2560,2560],"crop":[1088,768,512]}
+  ],
+  "waaifu": [
+    {"source":"charpack/char_243_waaifu_2","name":"Elite 2","small":"charpack/char_243_waaifu_2b","size":[2048,2048],"crop":[498,434,586]},
+    {"source":"charpack/char_243_waaifu_1","name":"Elite 1","size":[1204,1204],"crop":[354,-24,444]},
+    {"source":"charpack/char_243_waaifu_whirlwind_2","name":"Wild Flower of Street","small":"charpack/char_243_waaifu_whirlwind_2b","size":[2048,2048],"crop":[754,620,519]}
+  ],
+  "jaye": [
+    {"source":"charpack/char_272_strong_2","name":"Elite 2","small":"charpack/char_272_strong_2b","size":[2048,2048],"crop":[748,426,540]},
+    {"source":"charpack/char_272_strong_1","name":"Elite 1","size":[1372,1372],"crop":[452,102,431]},
+    {"source":"charpack/char_272_strong_summer_6","name":"Beach Guard GT002","small":"charpack/char_272_strong_summer_6b","size":[2048,2048],"crop":[463,494,644]}
+  ],
+  "hoshiguma": [
+    {"source":"charpack/char_136_hsguma_2","name":"Elite 2","small":"charpack/char_136_hsguma_2b","size":[2048,2048],"crop":[784,599,514]},
+    {"source":"charpack/char_136_hsguma_1","name":"Elite 1","size":[1428,1428],"crop":[532,21,468]},
+    {"source":"charpack/char_136_hsguma_nian_3","name":"Ronin Huntress","small":"charpack/char_136_hsguma_nian_3b","size":[2048,2048],"crop":[745,225,458]},
+    {"source":"charpack/char_136_hsguma_summer_16","name":"Seeker SK97","small":"charpack/char_136_hsguma_summer_16b","size":[2404,2404],"crop":[1086,761,433]},
+    {"source":"charpack/char_1044_hsgma2_2","name":"Elite 2","set":"Hoshiguma the Breacher","small":"charpack/char_1044_hsgma2_2b","size":[2560,2560],"crop":[1118,771,345]},
+    {"source":"charpack/char_1044_hsgma2_1","name":"Elite 1","set":"Hoshiguma the Breacher","small":"charpack/char_1044_hsgma2_1b","size":[1624,1624],"crop":[655,34,420]},
+    {"source":"charpack/char_1044_hsgma2_whirlwind_11","name":"一闪极意","set":"Hoshiguma the Breacher","small":"charpack/char_1044_hsgma2_whirlwind_11b","size":[2980,2980],"crop":[1337,933,484]}
+  ],
+  "gladiia": [
+    {"source":"charpack/char_474_glady_2","name":"Elite 2","small":"charpack/char_474_glady_2b","size":[2340,2340],"crop":[782,704,234]},
+    {"source":"charpack/char_474_glady_1","name":"Elite 1","small":"charpack/char_474_glady_1b","size":[2108,2108],"crop":[857,398,380]},
+    {"source":"charpack/char_474_glady_boc_5","name":"Return","small":"charpack/char_474_glady_boc_5b","size":[2048,2048],"crop":[795,406,428]},
+    {"source":"charpack/char_474_glady_epoque_33","name":"I Am the Tides","small":"charpack/char_474_glady_epoque_33b","size":[2560,2560],"crop":[1157,738,425]}
+  ],
+  "ulpianus": [
+    {"source":"charpack/char_4145_ulpia_2","name":"Elite 2","small":"charpack/char_4145_ulpia_2b","size":[2560,2560],"crop":[1449,1055,396]},
+    {"source":"charpack/char_4145_ulpia_1","name":"Elite 1","small":"charpack/char_4145_ulpia_1b","size":[1572,1572],"crop":[540,42,422]},
+    {"source":"charpack/char_4145_ulpia_epoque_48","name":"注目深渊","small":"charpack/char_4145_ulpia_epoque_48b","size":[2304,2304],"crop":[1051,931,440]}
+  ],
+  "skadi": [
+    {"source":"charpack/char_263_skadi_2","name":"Elite 2","small":"charpack/char_263_skadi_2b","size":[2048,2048],"crop":[654,518,722]},
+    {"source":"charpack/char_263_skadi_1","name":"Elite 1","size":[1256,1256],"crop":[417,-17,437]},
+    {"source":"charpack/char_263_skadi_marthe_5","name":"The Next Afternoon Tea","small":"charpack/char_263_skadi_marthe_5b","size":[2124,2124],"crop":[812,594,417]},
+    {"source":"charpack/char_263_skadi_summer_3","name":"Waverider WR04","small":"charpack/char_263_skadi_summer_3b","size":[2048,2048],"crop":[713,444,653]},
+    {"source":"charpack/char_1012_skadi2_2","name":"Elite 2","set":"Skadi the Corrupting Heart","small":"charpack/char_1012_skadi2_2b","size":[2560,2560],"crop":[1021,909,413]},
+    {"source":"charpack/char_1012_skadi2_1","name":"Elite 1","set":"Skadi the Corrupting Heart","small":"charpack/char_1012_skadi2_1b","size":[2048,2048],"crop":[726,147,565]},
+    {"source":"charpack/char_1012_skadi2_boc_4","name":"Sublimation","set":"Skadi the Corrupting Heart","small":"charpack/char_1012_skadi2_boc_4b","size":[2200,2200],"crop":[885,771,366]},
+    {"source":"charpack/char_1012_skadi2_iteration_2","name":"Red Countess","set":"Skadi the Corrupting Heart","small":"charpack/char_1012_skadi2_iteration_2b","size":[2508,2508],"crop":[1042,777,406]}
+  ],
+  "specter": [
+    {"source":"charpack/char_143_ghost_2","name":"Elite 2","small":"charpack/char_143_ghost_2b","size":[2048,2048],"crop":[655,300,540]},
+    {"source":"charpack/char_143_ghost_1","name":"Elite 1","size":[1360,1360],"crop":[507,9,511]},
+    {"source":"charpack/char_143_ghost_winter_1","name":"Undercurrent","small":"charpack/char_143_ghost_winter_1b","size":[2048,2048],"crop":[662,166,625]},
+    {"source":"charpack/char_1023_ghost2_2","name":"Elite 2","set":"Specter the Unchained","small":"charpack/char_1023_ghost2_2b","size":[2216,2216],"crop":[942,792,292]},
+    {"source":"charpack/char_1023_ghost2_1","name":"Elite 1","set":"Specter the Unchained","small":"charpack/char_1023_ghost2_1b","size":[2048,2048],"crop":[842,328,465]},
+    {"source":"charpack/char_1023_ghost2_boc_6","name":"Born as One","set":"Specter the Unchained","small":"charpack/char_1023_ghost2_boc_6b","size":[2552,2552],"crop":[1225,663,408]}
+  ],
+  "silverash": [
+    {"source":"charpack/char_172_svrash_2","name":"Elite 2","small":"charpack/char_172_svrash_2b","size":[2048,2048],"crop":[914,323,418]},
+    {"source":"charpack/char_172_svrash_1","name":"Elite 1","size":[1460,1460],"crop":[538,-12,401]},
+    {"source":"charpack/char_172_svrash_ambienceSynesthesia_4","name":"Never-melting Ice","small":"charpack/char_172_svrash_ambienceSynesthesia_4b","size":[2428,2428],"crop":[1167,869,464]},
+    {"source":"charpack/char_172_svrash_snow_1","name":"York's Bise","small":"charpack/char_172_svrash_snow_1b","size":[2048,2048],"crop":[800,34,498]},
+    {"source":"charpack/char_172_svrash_summer_4","name":"Seeker SKm01","small":"charpack/char_172_svrash_summer_4b","size":[2048,2048],"crop":[878,124,433]},
+    {"source":"charpack/char_1045_svash2_2","name":"Elite 2","set":"SilverAsh the Reignfrost","small":"charpack/char_1045_svash2_2b","size":[2560,2560],"crop":[1008,747,480]},
+    {"source":"charpack/char_1045_svash2_1","name":"Elite 1","set":"SilverAsh the Reignfrost","small":"charpack/char_1045_svash2_1b","size":[1544,1544],"crop":[444,56,502]},
+    {"source":"charpack/char_1045_svash2_sale_20","name":"雪覆伦城","set":"SilverAsh the Reignfrost","small":"charpack/char_1045_svash2_sale_20b","size":[2560,2560],"crop":[1280,627,512]},
+    {"source":"charpack/char_1045_svash2_sale_20_sp","name":"雪覆伦城 (alternate)","set":"SilverAsh the Reignfrost","small":"charpack/char_1045_svash2_sale_20_spb","size":[1552,1552],"crop":[446,-2,504]}
+  ],
+  "cliffheart": [
+    {"source":"charpack/char_173_slchan_2","name":"Elite 2","size":[1252,1252],"crop":[394,141,386]},
+    {"source":"charpack/char_173_slchan_1","name":"Elite 1","size":[1200,1200],"crop":[350,-52,489]},
+    {"source":"charpack/char_173_slchan_wild_1","name":"Lone Climber","small":"charpack/char_173_slchan_wild_1b","size":[2048,2048],"crop":[743,-39,544]},
+    {"source":"charpack/char_173_slchan_wwf_1","name":"Highlands Visitor","small":"charpack/char_173_slchan_wwf_1b","size":[2048,2048],"crop":[732,146,622]}
+  ],
+  "pramanix": [
+    {"source":"charpack/char_174_slbell_2","name":"Elite 2","small":"charpack/char_174_slbell_2b","size":[2048,2048],"crop":[726,577,402]},
+    {"source":"charpack/char_174_slbell_1","name":"Elite 1","size":[1148,1148],"crop":[423,-33,438]},
+    {"source":"charpack/char_174_slbell_snow_1","name":"Caster's Frost","small":"charpack/char_174_slbell_snow_1b","size":[2048,2048],"crop":[697,111,602]},
+    {"source":"charpack/char_1046_sbell2_2","name":"Elite 2","set":"Pramanix the Prerita","small":"charpack/char_1046_sbell2_2b","size":[2560,2560],"crop":[1056,877,512]},
+    {"source":"charpack/char_1046_sbell2_1","name":"Elite 1","set":"Pramanix the Prerita","size":[1400,1400],"crop":[570,38,420]},
+    {"source":"charpack/char_1046_sbell2_ambienceSynesthesia_8","name":"曙光祝颂","set":"Pramanix the Prerita","small":"charpack/char_1046_sbell2_ambienceSynesthesia_8b","size":[2448,2448],"crop":[918,655,490]}
+  ],
+  "gnosis": [
+    {"source":"charpack/char_206_gnosis_2","name":"Elite 2","small":"charpack/char_206_gnosis_2b","size":[2560,2560],"crop":[1166,903,278]},
+    {"source":"charpack/char_206_gnosis_1","name":"Elite 1","small":"charpack/char_206_gnosis_1b","size":[2048,2048],"crop":[748,-10,554]},
+    {"source":"charpack/char_206_gnosis_boc_4","name":"Forerunner","small":"charpack/char_206_gnosis_boc_4b","size":[2048,2048],"crop":[883,599,292]}
+  ],
+  "degenbrecher": [
+    {"source":"charpack/char_4116_blkkgt_2","name":"Elite 2","small":"charpack/char_4116_blkkgt_2b","size":[2560,2560],"crop":[1099,933,360]},
+    {"source":"charpack/char_4116_blkkgt_1","name":"Elite 1","small":"charpack/char_4116_blkkgt_1b","size":[1532,1532],"crop":[510,47,442]},
+    {"source":"charpack/char_4116_blkkgt_witch_5","name":"The Shadow of the Dark Moon","small":"charpack/char_4116_blkkgt_witch_5b","size":[2560,2560],"crop":[1171,797,409]}
+  ],
+  "gravel": [
+    {"source":"charpack/char_237_gravel_2","name":"Elite 2","size":[1317,1302],"crop":[508,111,380]},
+    {"source":"charpack/char_237_gravel_1","name":"Elite 1","size":[1240,1240],"crop":[385,41,433]},
+    {"source":"charpack/char_237_gravel_winter_2","name":"Modeling Night","small":"charpack/char_237_gravel_winter_2b","size":[2048,2048],"crop":[685,60,638]}
+  ],
+  "flametail": [
+    {"source":"charpack/char_420_flamtl_2","name":"Elite 2","small":"charpack/char_420_flamtl_2b","size":[2048,2048],"crop":[824,502,320]},
+    {"source":"charpack/char_420_flamtl_1","name":"Elite 1","size":[1192,1192],"crop":[502,99,372]},
+    {"source":"charpack/char_420_flamtl_game_2","name":"Sport For All","small":"charpack/char_420_flamtl_game_2b","size":[2380,2380],"crop":[1092,602,427]}
+  ],
+  "ashlock": [
+    {"source":"charpack/char_431_ashlok_2","name":"Elite 2","small":"charpack/char_431_ashlok_2b","size":[2680,2680],"crop":[1196,788,381]},
+    {"source":"charpack/char_431_ashlok_1","name":"Elite 1","small":"charpack/char_431_ashlok_1b","size":[2048,2048],"crop":[633,446,469]},
+    {"source":"charpack/char_431_ashlok_epoque_28","name":"Lances of Kaliskas","small":"charpack/char_431_ashlok_epoque_28b","size":[2480,2480],"crop":[1014,737,427]}
+  ],
+  "fartooth": [
+    {"source":"charpack/char_430_fartth_2","name":"Elite 2","small":"charpack/char_430_fartth_2b","size":[2228,2228],"crop":[898,606,356]},
+    {"source":"charpack/char_430_fartth_1","name":"Elite 1","small":"charpack/char_430_fartth_1b","size":[2048,2048],"crop":[773,402,508]},
+    {"source":"charpack/char_430_fartth_whirlwind_5","name":"Hear the Wind Sing","small":"charpack/char_430_fartth_whirlwind_5b","size":[2548,2548],"crop":[1024,555,438]}
+  ],
+  "blemishine": [
+    {"source":"charpack/char_423_blemsh_2","name":"Elite 2","small":"charpack/char_423_blemsh_2b","size":[2244,2244],"crop":[960,857,319]},
+    {"source":"charpack/char_423_blemsh_1","name":"Elite 1","size":[1420,1420],"crop":[411,112,469]},
+    {"source":"charpack/char_423_blemsh_littlePony_1","name":"善良坚强之心","small":"charpack/char_423_blemsh_littlePony_1b","size":[1940,1940],"crop":[837,357,404]},
+    {"source":"charpack/char_423_blemsh_witch_2","name":"Moon Catastrborn","small":"charpack/char_423_blemsh_witch_2b","size":[2556,2556],"crop":[967,716,394]}
+  ],
+  "suzuran": [
+    {"source":"charpack/char_358_lisa_2","name":"Elite 2","small":"charpack/char_358_lisa_2b","size":[2208,2208],"crop":[804,770,479]},
+    {"source":"charpack/char_358_lisa_1","name":"Elite 1","size":[1096,1096],"crop":[333,61,455]},
+    {"source":"charpack/char_358_lisa_epoque_22","name":"Yukibare","small":"charpack/char_358_lisa_epoque_22b","size":[2048,2048],"crop":[836,670,462]},
+    {"source":"charpack/char_358_lisa_lxh_1","name":"Spring Praise","small":"charpack/char_358_lisa_lxh_1b","size":[2048,2048],"crop":[762,689,488]},
+    {"source":"charpack/char_358_lisa_wild_3","name":"Lostlands Flowering","small":"charpack/char_358_lisa_wild_3b","size":[2048,2048],"crop":[968,702,444]}
+  ],
+  "nearl": [
+    {"source":"charpack/char_1014_nearl2_2","name":"Elite 2","small":"charpack/char_1014_nearl2_2b","size":[2460,2460],"crop":[958,903,401]},
+    {"source":"charpack/char_1014_nearl2_1","name":"Elite 1","size":[2048,2048],"crop":[938,113,567]},
+    {"source":"charpack/char_1014_nearl2_epoque_17","name":"Relight","small":"charpack/char_1014_nearl2_epoque_17b","size":[2100,2100],"crop":[843,473,437]}
+  ],
+  "mlynar": [
+    {"source":"charpack/char_4064_mlynar_2","name":"Elite 2","small":"charpack/char_4064_mlynar_2b","size":[2048,2048],"crop":[800,569,404]},
+    {"source":"charpack/char_4064_mlynar_1","name":"Elite 1","small":"charpack/char_4064_mlynar_1b","size":[2048,2048],"crop":[773,-5,508]},
+    {"source":"charpack/char_4064_mlynar_epoque_28","name":"W Dali","small":"charpack/char_4064_mlynar_epoque_28b","size":[2352,2352],"crop":[1016,595,414]},
+    {"source":"charpack/char_4064_mlynar_iteration_3","name":"Roar Against the Wilds","small":"charpack/char_4064_mlynar_iteration_3b","size":[2560,2560],"crop":[1128,880,434]}
+  ],
+  "aosta": [
+    {"source":"charpack/char_346_aosta_2","name":"Elite 2","small":"charpack/char_346_aosta_2b","size":[2048,2048],"crop":[796,610,449]},
+    {"source":"charpack/char_346_aosta_1","name":"Elite 1","size":[1488,1488],"crop":[469,-25,491]},
+    {"source":"charpack/char_346_aosta_game_2","name":"Light Gun Adjuster","small":"charpack/char_346_aosta_game_2b","size":[2048,2048],"crop":[938,499,591]}
+  ],
+  "vulpisfoglia": [
+    {"source":"charpack/char_4026_vulpis_2","name":"Elite 2","small":"charpack/char_4026_vulpis_2b","size":[2560,2560],"crop":[1189,989,417]},
+    {"source":"charpack/char_4026_vulpis_1","name":"Elite 1","size":[1348,1348],"crop":[428,13,436]},
+    {"source":"charpack/char_4026_vulpis_epoque_55","name":"失焦","small":"charpack/char_4026_vulpis_epoque_55b","size":[2052,2052],"crop":[860,517,404]}
+  ],
+  "penance": [
+    {"source":"charpack/char_4065_judge_2","name":"Elite 2","small":"charpack/char_4065_judge_2b","size":[2560,2560],"crop":[1078,839,384]},
+    {"source":"charpack/char_4065_judge_1","name":"Elite 1","small":"charpack/char_4065_judge_1b","size":[2048,2048],"crop":[738,32,580]},
+    {"source":"charpack/char_4065_judge_epoque_33","name":"Scribing","small":"charpack/char_4065_judge_epoque_33b","size":[1952,1952],"crop":[797,499,440]},
+    {"source":"charpack/char_4065_judge_snow_6","name":"Occasionally Flushed","small":"charpack/char_4065_judge_snow_6b","size":[2176,2176],"crop":[889,430,429]}
+  ],
+  "vigil": [
+    {"source":"charpack/char_427_vigil_2","name":"Elite 2","small":"charpack/char_427_vigil_2b","size":[2560,2560],"crop":[1023,778,440]},
+    {"source":"charpack/char_427_vigil_1","name":"Elite 1","small":"charpack/char_427_vigil_1b","size":[2048,2048],"crop":[789,91,615]},
+    {"source":"charpack/char_427_vigil_epoque_27","name":"The Other Side of Siracusa","small":"charpack/char_427_vigil_epoque_27b","size":[2048,2048],"crop":[658,563,469]}
+  ],
+  "lappland": [
+    {"source":"charpack/char_1038_whitw2_2","name":"Elite 2","small":"charpack/char_1038_whitw2_2b","size":[2560,2560],"crop":[1066,767,364]},
+    {"source":"charpack/char_1038_whitw2_1","name":"Elite 1","small":"charpack/char_1038_whitw2_1b","size":[1672,1672],"crop":[613,178,463]},
+    {"source":"charpack/char_1038_whitw2_sale_15","name":"无序的谦卑","small":"charpack/char_1038_whitw2_sale_15b","size":[2560,2560],"crop":[994,976,400]}
+  ],
+  "jieyun": [
+    {"source":"charpack/char_4078_bdhkgt_2","name":"Elite 2","small":"charpack/char_4078_bdhkgt_2b","size":[2048,2048],"crop":[869,665,404]},
+    {"source":"charpack/char_4078_bdhkgt_1","name":"Elite 1","small":"charpack/char_4078_bdhkgt_1b","size":[2048,2048],"crop":[628,46,676]},
+    {"source":"charpack/char_4078_bdhkgt_yun_2","name":"Away From Dust","small":"charpack/char_4078_bdhkgt_yun_2b","size":[2252,2252],"crop":[1041,489,436]}
+  ],
+  "qiubai": [
+    {"source":"charpack/char_4082_qiubai_2","name":"Elite 2","small":"charpack/char_4082_qiubai_2b","size":[2512,2512],"crop":[1254,709,393]},
+    {"source":"charpack/char_4082_qiubai_1","name":"Elite 1","small":"charpack/char_4082_qiubai_1b","size":[2048,2048],"crop":[666,-14,591]},
+    {"source":"charpack/char_4082_qiubai_epoque_31","name":"Courtesy","small":"charpack/char_4082_qiubai_epoque_31b","size":[2252,2252],"crop":[945,809,462]},
+    {"source":"charpack/char_4082_qiubai_ncg_1","name":"Wine-flushed is Woods of Rime","small":"charpack/char_4082_qiubai_ncg_1b","size":[2560,2560],"crop":[1138,552,364]}
+  ],
+  "lee": [
+    {"source":"charpack/char_322_lmlee_2","name":"Elite 2","small":"charpack/char_322_lmlee_2b","size":[2048,2048],"crop":[1015,334,537]},
+    {"source":"charpack/char_322_lmlee_1","name":"Elite 1","small":"charpack/char_322_lmlee_1b","size":[2048,2048],"crop":[729,88,598]},
+    {"source":"charpack/char_322_lmlee_sanrio_1","name":"Remedy In A Cup Of Leung Cha","small":"charpack/char_322_lmlee_sanrio_1b","size":[1660,1660],"crop":[796,359,453]},
+    {"source":"charpack/char_322_lmlee_whirlwind_10","name":"鉴浮生","small":"charpack/char_322_lmlee_whirlwind_10b","size":[2560,2560],"crop":[1168,931,434]},
+    {"source":"charpack/char_322_lmlee_witch_3","name":"Trust Your Eyes","small":"charpack/char_322_lmlee_witch_3b","size":[2048,2048],"crop":[927,538,382]}
+  ],
+  "reed": [
+    {"source":"charpack/char_1020_reed2_2","name":"Elite 2","small":"charpack/char_1020_reed2_2b","size":[2560,2560],"crop":[1100,1088,285]},
+    {"source":"charpack/char_1020_reed2_1","name":"Elite 1","small":"charpack/char_1020_reed2_1b","size":[2048,2048],"crop":[726,376,508]},
+    {"source":"charpack/char_1020_reed2_epoque_30","name":"Curator","small":"charpack/char_1020_reed2_epoque_30b","size":[2560,2560],"crop":[1046,890,417]},
+    {"source":"charpack/char_1020_reed2_snow_8","name":"闪焰之夜","small":"charpack/char_1020_reed2_snow_8b","size":[2560,2560],"crop":[1163,708,358]},
+    {"source":"charpack/char_1020_reed2_summer_17","name":"Summer Flowers FA075","small":"charpack/char_1020_reed2_summer_17b","size":[2560,2560],"crop":[1088,881,400]}
+  ],
+  "amiya": [
+    {"source":"charpack/char_002_amiya_2","name":"Elite 2","small":"charpack/char_002_amiya_2b","size":[2248,2248],"crop":[937,844,346]},
+    {"source":"charpack/char_002_amiya_1","name":"Elite 1","size":[1340,1340],"crop":[463,135,442]},
+    {"source":"charpack/char_002_amiya_1+","name":"1+","size":[1412,1412],"crop":[497,285,408]},
+    {"source":"charpack/char_002_amiya_epoque_4","name":"Fresh Fastener","small":"charpack/char_002_amiya_epoque_4b","size":[2048,2048],"crop":[710,200,559]},
+    {"source":"charpack/char_002_amiya_sale_21","name":"溶溶月","small":"charpack/char_002_amiya_sale_21b","size":[2400,2400],"crop":[912,604,527]},
+    {"source":"charpack/char_002_amiya_test_1","name":"Seedsower","small":"charpack/char_002_amiya_test_1b","size":[2048,2048],"crop":[814,235,591]},
+    {"source":"charpack/char_002_amiya_winter_1","name":"Newsgirl","small":"charpack/char_002_amiya_winter_1b","size":[2048,2048],"crop":[699,153,676]}
+  ],
+  "arene": [
+    {"source":"charpack/char_271_spikes_2","name":"Elite 2","size":[1440,1440],"crop":[479,314,475]},
+    {"source":"charpack/char_271_spikes_1","name":"Elite 1","size":[1580,1580],"crop":[544,115,456]},
+    {"source":"charpack/char_271_spikes_unveiling_1","name":"Dangerous Invitation","small":"charpack/char_271_spikes_unveiling_1b","size":[2016,2016],"crop":[811,202,462]},
+    {"source":"charpack/char_271_spikes_winter_2","name":"Casual","small":"charpack/char_271_spikes_winter_2b","size":[2048,2048],"crop":[796,313,537]}
+  ],
+  "executor-the-ex-foedere": [
+    {"source":"charpack/char_1032_excu2_2","name":"Elite 2","small":"charpack/char_1032_excu2_2b","size":[2548,2548],"crop":[1059,861,438]},
+    {"source":"charpack/char_1032_excu2_1","name":"Elite 1","small":"charpack/char_1032_excu2_1b","size":[2048,2048],"crop":[799,46,559]},
+    {"source":"charpack/char_1032_excu2_sale_12","name":"Allmind As One","small":"charpack/char_1032_excu2_sale_12b","size":[2560,2560],"crop":[1041,997,400]},
+    {"source":"charpack/char_1032_excu2_sanrio_2","name":"蒸汽寻踪者","small":"charpack/char_1032_excu2_sanrio_2b","size":[2560,2560],"crop":[1215,546,440]}
+  ],
+  "amiya-caster": [
+    {"source":"avgs/pic_rogue_4_47","name":"Furnace's Finale","set":"Story art","size":[1600,900],"crop":[690,70,560]},
+    {"source":"avgs/pic_rogue_4_48","name":"Furnace's Finale, eyes closed","set":"Story art","size":[1600,900],"crop":[690,70,560]},
+    {"source":"charpack/char_002_amiya_2","name":"Elite 2","small":"charpack/char_002_amiya_2b","size":[2248,2248],"crop":[937,844,346]},
+    {"source":"charpack/char_002_amiya_1","name":"Elite 1","size":[1340,1340],"crop":[463,135,442]},
+    {"source":"charpack/char_002_amiya_1+","name":"1+","size":[1412,1412],"crop":[497,285,408]},
+    {"source":"charpack/char_002_amiya_epoque_4","name":"Fresh Fastener","small":"charpack/char_002_amiya_epoque_4b","size":[2048,2048],"crop":[710,200,559]},
+    {"source":"charpack/char_002_amiya_sale_21","name":"溶溶月","small":"charpack/char_002_amiya_sale_21b","size":[2400,2400],"crop":[912,604,527]},
+    {"source":"charpack/char_002_amiya_test_1","name":"Seedsower","small":"charpack/char_002_amiya_test_1b","size":[2048,2048],"crop":[814,235,591]},
+    {"source":"charpack/char_002_amiya_winter_1","name":"Newsgirl","small":"charpack/char_002_amiya_winter_1b","size":[2048,2048],"crop":[699,153,676]}
+  ],
+  "amiya-guard": [
+    {"source":"charpack/char_1001_amiya2_2","name":"Elite 2","small":"charpack/char_1001_amiya2_2b","size":[2048,2048],"crop":[651,501,388]},
+    {"source":"charpack/char_1001_amiya2_casc_1","name":"触及星辰","small":"charpack/char_1001_amiya2_casc_1b","size":[2560,2560],"crop":[1114,772,364]},
+    {"source":"charpack/char_1001_amiya2_sale_16","name":"于万千宇宙之中","small":"charpack/char_1001_amiya2_sale_16b","size":[2560,2560],"crop":[1277,682,301]},
+    {"source":"charpack/char_1001_amiya2_sale_16_sp","name":"sale_16_sp","small":"charpack/char_1001_amiya2_sale_16_spb","size":[1864,1864],"crop":[671,410,466]}
+  ],
+  "amiya-medic": [
+    {"source":"charpack/char_1037_amiya3_2","name":"Elite 2","small":"charpack/char_1037_amiya3_2b","size":[2560,2560],"crop":[1163,623,459]},
+    {"source":"charpack/char_1037_amiya3_sale_13","name":"Solo Around The World","small":"charpack/char_1037_amiya3_sale_13b","size":[2344,2344],"crop":[928,731,462]}
+  ],
+  "exusiai-covenant": [
+    {"source":"charpack/char_1041_angel2_2","name":"Elite 2","small":"charpack/char_1041_angel2_2b","size":[2560,2560],"crop":[1164,820,359]},
+    {"source":"charpack/char_1041_angel2_1","name":"Elite 1","small":"charpack/char_1041_angel2_1b","size":[1360,1360],"crop":[485,19,440]},
+    {"source":"charpack/char_1041_angel2_iteration_6","name":"寻翼之歌","small":"charpack/char_1041_angel2_iteration_6b","size":[2560,2560],"crop":[1104,955,416]},
+    {"source":"charpack/char_1041_angel2_iteration_6_sp","name":"寻翼之歌 (alternate)","small":"charpack/char_1041_angel2_iteration_6_spb","size":[1496,1496],"crop":[468,62,486]}
+  ],
+  "zima-tide": [
+    {"source":"charpack/char_1051_headb2_2","name":"Elite 2","small":"charpack/char_1051_headb2_2b","size":[2560,2560],"crop":[963,805,480]},
+    {"source":"charpack/char_1051_headb2_1","name":"Elite 1","size":[1400,1400],"crop":[385,46,490]}
+  ],
+  "skadi-heart": [
+    {"source":"charpack/char_1012_skadi2_2","name":"Elite 2","small":"charpack/char_1012_skadi2_2b","size":[2560,2560],"crop":[1021,909,413]},
+    {"source":"charpack/char_1012_skadi2_1","name":"Elite 1","small":"charpack/char_1012_skadi2_1b","size":[2048,2048],"crop":[726,147,565]},
+    {"source":"charpack/char_1012_skadi2_boc_4","name":"Sublimation","small":"charpack/char_1012_skadi2_boc_4b","size":[2200,2200],"crop":[885,771,366]},
+    {"source":"charpack/char_1012_skadi2_iteration_2","name":"Red Countess","small":"charpack/char_1012_skadi2_iteration_2b","size":[2508,2508],"crop":[1042,777,406]}
+  ],
+  "wisadel": [
+    {"source":"charpack/char_1035_wisdel_2","name":"Elite 2","small":"charpack/char_1035_wisdel_2b","size":[2560,2560],"crop":[973,972,394]},
+    {"source":"charpack/char_1035_wisdel_1","name":"Elite 1","small":"charpack/char_1035_wisdel_1b","size":[1624,1624],"crop":[632,345,429]},
+    {"source":"charpack/char_1035_wisdel_game_9","name":"绝对主角","size":[1024,1024],"crop":[13,60,998]},
+    {"source":"charpack/char_1035_wisdel_sale_14","name":"Supernova","small":"charpack/char_1035_wisdel_sale_14b","size":[2560,2560],"crop":[1118,841,353]}
+  ],
+  "liskarm": [
+    {"source":"charpack/char_107_liskam_2","name":"Elite 2","small":"charpack/char_107_liskam_2b","size":[2048,2048],"crop":[806,503,508]},
+    {"source":"charpack/char_107_liskam_1","name":"Elite 1","size":[1384,1384],"crop":[438,-6,532]},
+    {"source":"charpack/char_107_liskam_nian_2","name":"Spring Vouivre","small":"charpack/char_107_liskam_nian_2b","size":[2048,2048],"crop":[754,443,559]},
+    {"source":"charpack/char_107_liskam_striker_1","name":"Overload","small":"charpack/char_107_liskam_striker_1b","size":[2048,2048],"crop":[804,343,388]}
+  ],
+  "vanilla": [
+    {"source":"charpack/char_240_wyvern_1","name":"Elite 1","size":[1304,1304],"crop":[704,-36,397]},
+    {"source":"charpack/char_240_wyvern_game_4","name":"The Zoophilist and Her Mollusca","small":"charpack/char_240_wyvern_game_4b","size":[2096,2096],"crop":[773,460,436]}
+  ],
+  "jessica": [
+    {"source":"charpack/char_235_jesica_2","name":"Elite 2","small":"charpack/char_235_jesica_2b","size":[2048,2048],"crop":[596,686,591]},
+    {"source":"charpack/char_235_jesica_1","name":"Elite 1","size":[1268,1268],"crop":[379,-11,461]},
+    {"source":"charpack/char_235_jesica_nian_2","name":"Clivia","small":"charpack/char_235_jesica_nian_2b","size":[2048,2048],"crop":[664,46,676]},
+    {"source":"charpack/char_235_jesica_sweep_1","name":"Iron Block","small":"charpack/char_235_jesica_sweep_1b","size":[2048,2048],"crop":[740,215,559]},
+    {"source":"charpack/char_235_jesica_wild_2","name":"Ash","small":"charpack/char_235_jesica_wild_2b","size":[2048,2048],"crop":[580,21,715]}
+  ],
+  "franka": [
+    {"source":"charpack/char_106_franka_2","name":"Elite 2","small":"charpack/char_106_franka_2b","size":[2048,2048],"crop":[800,749,462]},
+    {"source":"charpack/char_106_franka_1","name":"Elite 1","size":[1356,1356],"crop":[413,13,438]},
+    {"source":"charpack/char_106_franka_ncg_1","name":"Rainforest, Me, Rainbow","small":"charpack/char_106_franka_ncg_1b","size":[2048,2048],"crop":[1013,540,426]}
+  ],
+  "ebenholz": [
+    {"source":"charpack/char_4046_ebnhlz_2","name":"Elite 2","small":"charpack/char_4046_ebnhlz_2b","size":[2556,2556],"crop":[1154,823,325]},
+    {"source":"charpack/char_4046_ebnhlz_1","name":"Elite 1","small":"charpack/char_4046_ebnhlz_1b","size":[2048,2048],"crop":[621,70,650]},
+    {"source":"charpack/char_4046_ebnhlz_boc_6","name":"Eine Variation","small":"charpack/char_4046_ebnhlz_boc_6b","size":[2552,2552],"crop":[1107,850,439]}
+  ],
+  "kaltsit": [
+    {"source":"charpack/char_003_kalts_2","name":"Elite 2","small":"charpack/char_003_kalts_2b","size":[2560,2560],"crop":[1190,1359,434]},
+    {"source":"charpack/char_003_kalts_1","name":"Elite 1","small":"charpack/char_003_kalts_1b","size":[2048,2048],"crop":[655,44,650]},
+    {"source":"charpack/char_003_kalts_boc_6","name":"Remnant","small":"charpack/char_003_kalts_boc_6b","size":[2560,2560],"crop":[1068,753,417]},
+    {"source":"charpack/char_003_kalts_sale_14","name":"The Remains of Time","small":"charpack/char_003_kalts_sale_14b","size":[2560,2560],"crop":[1225,812,434]},
+    {"source":"charpack/char_003_kalts_sale_14_sp","name":"sale_14_sp","size":[1292,1292],"crop":[465,284,323]}
+  ],
+  "mon3tr": [
+    {"source":"charpack/char_4179_monstr_2","name":"Elite 2","small":"charpack/char_4179_monstr_2b","size":[2560,2560],"crop":[1120,924,313]},
+    {"source":"charpack/char_4179_monstr_1","name":"Elite 1","size":[1292,1292],"crop":[437,25,451]},
+    {"source":"charpack/char_4179_monstr_boc_11","name":"锋锐","small":"charpack/char_4179_monstr_boc_11b","size":[2560,2560],"crop":[1173,739,313]}
+  ]
+}
