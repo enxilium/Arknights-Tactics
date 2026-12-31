@@ -1,7 +1,10 @@
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Montserrat, Oswald, Roboto_Condensed } from "next/font/google";
 
-const wide = Barlow({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--wide" });
-const narrow = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--narrow" });
+// The same three voices as the game: Oswald names things, a wide light face
+// counts them, and a plain condensed face explains them.
+const name = Oswald({ subsets: ["latin"], variable: "--name" });
+const figure = Montserrat({ subsets: ["latin"], variable: "--figure" });
+const text = Roboto_Condensed({ subsets: ["latin"], variable: "--text" });
 
-/** Class names that make both type families available to play.css. */
-export const typeClass = `${wide.variable} ${narrow.variable}`;
+/** Class names that make the type families available to play.css. */
+export const typeClass = `${name.variable} ${figure.variable} ${text.variable}`;

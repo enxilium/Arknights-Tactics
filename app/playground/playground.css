@@ -1,0 +1,832 @@
+/* The playground: library, arena, panel. Colours, type and spacing are the game's own (see play.css).
+   Blue and red are the two sides here, wherever they appear. */
+.game.playground {
+  --shop: 0px;
+  --side: var(--health);
+  display: grid;
+  grid-template-columns: 328px minmax(0, 1fr) 304px;
+}
+.playground [data-side="0"] {
+  --side: var(--health);
+}
+.playground [data-side="1"] {
+  --side: var(--bad);
+}
+.playground :is(.shelves, .panel) {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1a1b1e;
+}
+.playground .shelves {
+  position: relative;
+  z-index: 3;
+  border-right: 1px solid #000;
+}
+.playground :is(.panel, .details) {
+  z-index: 2;
+  border-left: 1px solid #000;
+}
+
+/* Buttons */
+.game .plain,
+.playground .controls button {
+  height: 32px;
+  padding: 0 12px;
+  font: 400 14px/1 var(--name), sans-serif;
+  white-space: nowrap;
+  background: #ffffff1a;
+}
+.game .plain:hover:enabled,
+.playground .controls button:hover:enabled {
+  background: #ffffff33;
+}
+.playground button:disabled {
+  opacity: 0.4;
+}
+.playground .tabs {
+  flex: none;
+  display: flex;
+}
+.playground .tabs button {
+  flex: 1;
+  height: 48px;
+  padding: 0;
+  font: 400 16px/1 var(--name), sans-serif;
+  color: var(--dim);
+  border-bottom: 2px solid #ffffff1f;
+}
+.playground .tabs button:hover:enabled {
+  color: var(--white);
+}
+.playground .tabs button[aria-selected="true"] {
+  color: var(--white);
+  border-color: var(--white);
+}
+
+/* Library */
+.library {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.library > header {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 8px;
+  padding: 0 16px 12px;
+}
+.library .tabs {
+  grid-column: 1 / -1;
+  margin: 0 -16px;
+}
+:is(.library, .saving) input {
+  grid-column-end: span 1;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  font: 400 14px/1 var(--text), sans-serif;
+  color: var(--white);
+  background: #0000004d;
+  border: 1px solid #ffffff2e;
+  border-radius: 0;
+  outline: none;
+  user-select: text;
+}
+:is(.library, .saving) input:focus {
+  border-color: var(--act);
+}
+.library input::placeholder {
+  color: var(--dim);
+}
+.library input:last-child {
+  grid-column: 1 / -1;
+}
+.sides,
+.speeds {
+  display: flex;
+}
+.game .sides button {
+  height: 32px;
+  padding: 0 12px;
+  font: 500 14px/1 var(--name), sans-serif;
+  color: var(--soft);
+  background: #ffffff14;
+}
+.game .sides button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--side);
+}
+.shelf {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+}
+.shelf h3,
+.tracker h3 {
+  margin: 0;
+  font: 500 14px/1 var(--name), sans-serif;
+  color: var(--soft);
+}
+.shelf h3 {
+  padding: 12px 0 8px;
+}
+.nothing {
+  padding: 12px 0;
+  color: var(--soft);
+}
+.game .people {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 0 8px;
+  border-top: 2px solid var(--tint);
+}
+.game .people button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 72px;
+  padding: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--tint) 32%, var(--night));
+}
+.people .likeness {
+  inset: 0 0 20px;
+  border: 0;
+}
+.people button > span:last-child {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 4px;
+  overflow: hidden;
+  font: 400 12px/20px var(--name), sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.people .mark {
+  margin-right: 4px;
+  vertical-align: -0.25em;
+}
+.people button:hover,
+.goods button:hover {
+  outline: 2px solid var(--act);
+}
+.game .goods {
+  --slot: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.game .boons {
+  display: grid;
+  gap: 4px;
+}
+.game .boons button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--soft);
+  background: #ffffff0f;
+  box-shadow: inset 3px 0 var(--tier);
+}
+.boons strong {
+  font: 500 16px/1.1 var(--name), sans-serif;
+  color: var(--white);
+}
+.game .boons button:hover {
+  background: #ffffff24;
+}
+.game .boons button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--side) 32%, #1a1b1e);
+  outline: 1px solid var(--side);
+}
+/* Saved teams */
+.game .comps {
+  display: grid;
+  gap: 8px;
+}
+.comps li {
+  position: relative;
+}
+.game .comp {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  color: var(--soft);
+  background: #ffffff0f;
+}
+.game .comp:hover,
+.comps li:hover > .comp {
+  background: #ffffff24;
+}
+.game .comp[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--side) 32%, #1a1b1e);
+  outline: 1px solid var(--side);
+}
+.comp .title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 24px;
+}
+.comp strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 500 16px/1.2 var(--name), sans-serif;
+  color: var(--white);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comp .money {
+  font-size: 14px;
+}
+.faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.faces > span {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-bottom: 2px solid var(--tint);
+}
+.faces .likeness {
+  inset: 0;
+  border: 0;
+}
+.faces .emblem {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  margin: 0;
+  padding: 2px;
+  background: #000000bf;
+}
+.comp .kin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font: 400 14px/1.2 var(--name), sans-serif;
+}
+.comp .kin > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.comp .kin b {
+  font: 500 14px/1 var(--figure), sans-serif;
+  color: var(--white);
+}
+.comp .with {
+  font: 400 14px/1.2 var(--text), sans-serif;
+}
+.game .comps .drop {
+  position: absolute;
+  top: 8px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font: 400 20px/1 var(--text), sans-serif;
+  color: var(--soft);
+}
+.game .comps .drop:hover {
+  color: var(--white);
+  background: #ffffff33;
+}
+.comps .dropped {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  color: var(--soft);
+  border: 1px dashed #ffffff2e;
+}
+.dropped span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.itemcard.shown {
+  left: calc(100% + 8px);
+  z-index: 6;
+}
+.playground[data-carrying] .shown {
+  display: none;
+}
+.itemcard.who header {
+  justify-content: space-between;
+}
+.who .money {
+  font-size: 16px;
+}
+.who .kin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font: 400 14px/1.2 var(--name), sans-serif;
+}
+.who .kin > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.game .who .job {
+  color: inherit;
+  font-weight: 500;
+}
+.playground .shelves > .fan-notice {
+  position: static;
+  flex: none;
+  width: auto;
+  padding: 8px 16px;
+  text-align: left;
+  transform: none;
+  background: #0003;
+}
+
+/* Arena */
+.middle {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.middle .board {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  background: #1a1b1e;
+}
+.playground .zoom button {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  font: 500 14px/1 var(--figure), sans-serif;
+}
+.playground .zoom button:nth-child(2) {
+  min-width: 56px;
+}
+.playground .zoom button:hover:enabled {
+  background: #ffffff33;
+}
+.crowd {
+  right: 160px;
+}
+.crowd > span {
+  min-width: 72px;
+  font: 400 14px/32px var(--name), sans-serif;
+  text-align: center;
+}
+.trouble {
+  position: absolute;
+  inset: auto 16px 16px;
+  padding: 12px 16px;
+  color: var(--ink);
+  background: var(--sheet);
+}
+.controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 64px;
+  padding: 0 16px;
+  background: #1a1b1e;
+}
+.controls > div {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.controls > p {
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  color: var(--star);
+}
+.playground .controls .main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  font-size: 16px;
+  background: var(--act);
+}
+.playground .controls .main:hover:enabled {
+  background: var(--press);
+}
+.playground kbd {
+  width: auto;
+  padding: 0 6px;
+  background: #0000004d;
+}
+.playground .speeds button {
+  padding: 0 8px;
+  font: 500 14px/1 var(--figure), sans-serif;
+  color: var(--soft);
+}
+.playground .speeds button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--white);
+}
+.playground .carried {
+  position: fixed;
+  z-index: 9;
+}
+
+/* Teams */
+.both {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.both .beside {
+  position: fixed;
+  left: auto;
+  right: 320px;
+}
+.reached [data-open] {
+  outline: 2px solid var(--white);
+}
+.teams {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+}
+.teams > .plain {
+  flex: none;
+  align-self: center;
+}
+.team-card {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  background: #ffffff0a;
+  box-shadow: inset 0 2px var(--side);
+}
+.team-card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.team-card > header p {
+  flex: 0 0 100%;
+  overflow: hidden;
+  font: 500 16px/1.2 var(--name), sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saving {
+  flex: 0 0 100%;
+  display: flex;
+  gap: 8px;
+}
+.team-card h2 {
+  font: 500 20px/1 var(--name), sans-serif;
+  color: var(--side);
+}
+.team-card .worth {
+  margin-left: auto;
+}
+.playground .team-card .reached {
+  min-height: 0;
+}
+.reached li:has(> button) {
+  padding: 0;
+}
+.game .reached button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 8px;
+}
+.team-card footer,
+.purses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.game .chosen {
+  display: grid;
+  gap: 4px;
+}
+.chosen li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding-left: 12px;
+  font: 400 14px/1 var(--name), sans-serif;
+  background: #ffffff14;
+  box-shadow: inset 3px 0 var(--tier);
+}
+.chosen li > span {
+  flex: 1;
+}
+.game .chosen button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font: 400 20px/1 var(--text), sans-serif;
+  color: var(--soft);
+}
+.game .chosen button:hover {
+  color: var(--white);
+  background: #ffffff33;
+}
+.purse {
+  display: grid;
+  gap: 8px;
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.game .steps button {
+  height: 24px;
+  padding: 0 8px;
+  font: 500 14px/1 var(--figure), sans-serif;
+  color: var(--white);
+  background: #ffffff14;
+}
+.game .steps button:hover {
+  background: #ffffff33;
+}
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 14px/1 var(--text), sans-serif;
+  color: var(--soft);
+}
+.amount input {
+  box-sizing: border-box;
+  width: 56px;
+  height: 24px;
+  padding: 0 4px;
+  font: 500 14px/1 var(--figure), sans-serif;
+  color: var(--white);
+  background: #0000004d;
+  border: 1px solid #ffffff2e;
+  border-radius: 0;
+  user-select: text;
+}
+
+/* One unit. The game's own panel, as wide as the column */
+.playground .details {
+  position: relative;
+  inset: auto;
+  width: auto;
+  max-height: none;
+  min-height: 0;
+  box-shadow: none;
+}
+.playground .details > header {
+  margin-top: 12px;
+}
+.playground .details > .record {
+  flex: 1 1 auto;
+  align-content: start;
+}
+.raise {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--night);
+}
+.game .raise button {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  padding: 0;
+  opacity: 0.45;
+}
+.raise .emblem {
+  margin: 0;
+}
+.game .raise button:hover {
+  opacity: 1;
+  background: #ffffff1a;
+}
+.game .raise button[aria-pressed="true"] {
+  opacity: 1;
+  box-shadow: inset 0 -3px var(--tint);
+  background: #ffffff1f;
+}
+.playground .calling {
+  padding: 12px 16px;
+}
+.playground .held .item i {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  font-size: 24px;
+  background: #000000a6;
+}
+.playground .held .item:is(:hover, :focus-visible) i {
+  display: grid;
+}
+/* What can be put on the unit by hand. The rest of the card keeps most of the room. */
+.playground .details > .poses {
+  flex: 0 1 auto;
+  display: grid;
+  gap: 12px;
+  max-height: 34%;
+  padding: 12px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background: var(--coal);
+}
+.playground .details > .record {
+  min-height: 160px;
+}
+.poses section {
+  display: grid;
+  gap: 8px;
+}
+.poses h3 {
+  margin: 0;
+  font: 500 14px/1 var(--name), sans-serif;
+  color: var(--soft);
+}
+.game .poses button[aria-pressed="true"] {
+  background: var(--act);
+}
+.playground .details > .remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 40px;
+  background: var(--night);
+  border-top: 1px solid #ffffff1f;
+}
+.playground .details > .remove:hover {
+  background: var(--bad);
+}
+
+/* Results */
+.results {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.verdict {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 16px;
+}
+.verdict strong {
+  margin-right: auto;
+  font: 500 28px/1 var(--name), sans-serif;
+}
+.verdict[data-side] strong {
+  color: var(--side);
+}
+.verdict span {
+  font: 500 14px/1 var(--figure), sans-serif;
+  color: var(--soft);
+}
+.chances {
+  flex: none;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.rates {
+  display: flex;
+  justify-content: space-between;
+}
+.rates strong {
+  font: 400 40px/1 var(--figure), sans-serif;
+  color: var(--side);
+}
+.scale {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.scale i {
+  flex: 0 0 0;
+  background: var(--dim);
+}
+.scale i[data-side] {
+  background: var(--side);
+}
+.chances dl {
+  display: grid;
+  gap: 8px;
+}
+.chances dl div {
+  display: flex;
+  justify-content: space-between;
+  color: var(--soft);
+}
+.chances dd {
+  font: 500 14px/1.35 var(--figure), sans-serif;
+  color: var(--white);
+}
+.playground .tracker {
+  flex: 1;
+  overflow-y: auto;
+  background: none;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+}
+.playground .tracker[data-count="taken"] {
+  --done: #f28b82;
+}
+.playground .tracker [role="tablist"] {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  grid-template-columns: repeat(4, 1fr);
+  background: #1a1b1e;
+}
+.playground .tracker h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 16px 8px;
+  color: var(--side);
+}
+.playground .tracker ol {
+  overflow: visible;
+}
+.playground .tracker li {
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  height: 28px;
+  margin: 0 8px 0 16px;
+}
+.playground .tracker li:hover {
+  background: #ffffff14;
+}
+.playground .tracker .likeness {
+  width: 28px;
+  height: 28px;
+}
+.playground .tracker i {
+  left: 28px;
+}
+.playground .tracker li > span:not(.likeness) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.playground .tracker .emblem {
+  flex: none;
+  height: 14px;
+  margin: 0;
+}
+.playground .tracker small {
+  position: relative;
+  font: 400 12px/1 var(--figure), sans-serif;
+  color: var(--soft);
+}
+.tracker h3 span {
+  margin-right: auto;
+}
+.playground .tracker b {
+  min-width: 40px;
+  text-align: right;
+}

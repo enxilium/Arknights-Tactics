@@ -2,9 +2,10 @@
 // Everything still is painted once per arena and size, then reused each frame.
 import { ARENAS, type AirKind, type Arena, type ArenaId, type FloorKind } from "@/lib/arenas";
 import { artUrl } from "@/lib/art";
+import { PLATFORM } from "@/lib/game/doctors";
 import { Rng } from "@/lib/game/rng";
 import { BENCH_SIZE } from "@/lib/game/rules";
-import { BENCH_ROW, type Camera, type Point } from "./camera";
+import { BENCH_ROW, type Camera, type Closeup, type Point } from "./camera";
 import type { Picture, Pictures } from "./pictures";
 
 type Context = CanvasRenderingContext2D;
@@ -12,18 +13,25 @@ type Context = CanvasRenderingContext2D;
 export const BENCH_GAP = 0.86;
 const FADE = 0.8;
 const KEEP = 3;
-/** Platform edges in board units. */
-const SIDE = 4.3;
-const FAR = -0.95;
-const FRONT = 7.75;
+const { side: SIDE, far: FAR, front: FRONT } = PLATFORM;
 const GRAIN = 118;
+/** Milliseconds a frame spends on an arena that is still being painted. */
+const SHARE = 4;
 
 export class Stage {
   private layers = new Map<ArenaId, HTMLCanvasElement>();
+  /** The next arena, on its way. */
+  private job: { id: ArenaId; work: Generator<void, HTMLCanvasElement> } | null = null;
+  /** Canvas pixels in each CSS pixel. */
+  private ratio = 1;
   private current: ArenaId | null = null;
   private previous: ArenaId | null = null;
   private changedAt = -FADE;
   private motes: Mote[] = [];
+  /** Which part of what is painted is shown, all of it unless told otherwise. */
+  closeup: Closeup | null = null;
+  /** The playground has no bench. */
+  benched = true;
   private calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   constructor(
@@ -36,26 +44,43 @@ export class Stage {
   }
 
   /** Call after the camera or canvas size changes. */
-  resize(): void {
+  resize(ratio: number): void {
+    this.ratio = ratio;
     this.layers.clear();
+    this.job = null;
   }
 
   /** Asks for an arena. It appears once its pictures have arrived. */
   show(id: ArenaId, now: number): void {
-    if (id === this.current) return;
+    if (id === this.current) {
+      this.job = null;
+      return;
+    }
     const waiting = [this.picture("arena", id), this.picture("emblem", id)].some(({ state }) => state === "loading");
     if (waiting) return;
+    // The first one is wanted at once. Later ones wait until they are done, so that no frame takes long.
+    if (this.current && !this.layers.has(id)) {
+      if (this.job?.id !== id) this.job = { id, work: this.paint(id) };
+      for (const until = performance.now() + SHARE; performance.now() < until; ) {
+        const { done, value } = this.job.work.next();
+        if (!done) continue;
+        this.keep(id, value);
+        break;
+      }
+      if (!this.layers.has(id)) return;
+    }
+    this.job = null;
     this.previous = this.current;
     this.current = id;
     this.changedAt = this.previous && !this.calm.matches ? now : now - FADE;
     this.motes = makeMotes(ARENAS[id].air);
   }
 
-  draw(context: Context, ratio: number, now: number): void {
+  draw(context: Context, now: number): void {
     if (!this.current) return;
     const part = Math.min(1, (now - this.changedAt) / FADE);
-    if (part < 1 && this.previous) this.paste(context, this.previous, ratio, 1);
-    this.paste(context, this.current, ratio, part);
+    if (part < 1 && this.previous) this.paste(context, this.previous, 1);
+    this.paste(context, this.current, part);
     if (part >= 1) this.previous = null;
   }
 
@@ -100,24 +125,28 @@ export class Stage {
     return this.pictures.get(artUrl(kind, id));
   }
 
-  private paste(context: Context, id: ArenaId, ratio: number, alpha: number): void {
-    let layer = this.layers.get(id);
-    if (!layer) {
-      layer = this.paint(id, ratio);
-      this.layers.set(id, layer);
-      for (const old of this.layers.keys()) {
-        if (this.layers.size <= KEEP) break;
-        if (old !== this.current && old !== this.previous) this.layers.delete(old);
-      }
+  private keep(id: ArenaId, layer: HTMLCanvasElement): HTMLCanvasElement {
+    this.layers.set(id, layer);
+    for (const old of this.layers.keys()) {
+      if (this.layers.size <= KEEP) break;
+      if (old !== id && old !== this.current && old !== this.previous) this.layers.delete(old);
     }
+    return layer;
+  }
+
+  private paste(context: Context, id: ArenaId, alpha: number): void {
+    const layer = this.layers.get(id) ?? this.keep(id, finish(this.paint(id)));
     context.globalAlpha = alpha;
-    context.drawImage(layer, 0, 0, this.camera.width, this.camera.height);
+    const { by, x, y } = this.closeup ?? { by: 1, x: 0, y: 0 };
+    context.drawImage(layer, x, y, this.camera.width * by, this.camera.height * by);
     context.globalAlpha = 1;
   }
 
   // ---- Painting -----------------------------------------------------------
 
-  private paint(id: ArenaId, ratio: number): HTMLCanvasElement {
+  /** Paints an arena, and stops now and then so that the rest can wait for the next frame. */
+  private *paint(id: ArenaId): Generator<void, HTMLCanvasElement> {
+    const { ratio } = this;
     const { width, height } = this.camera;
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(width * ratio);
@@ -126,8 +155,10 @@ export class Stage {
     context.scale(ratio, ratio);
     const arena = ARENAS[id];
     this.paintBackdrop(context, arena, this.picture("arena", id));
-    this.paintPlatform(context, arena, this.picture("emblem", id), ratio);
-    this.paintBench(context, arena);
+    yield;
+    yield* this.paintPlatform(context, arena, this.picture("emblem", id), ratio);
+    yield;
+    if (this.benched) this.paintBench(context, arena);
     return canvas;
   }
 
@@ -181,7 +212,7 @@ export class Stage {
     context.closePath();
   }
 
-  private paintPlatform(context: Context, arena: Arena, emblem: Picture, ratio: number): void {
+  private *paintPlatform(context: Context, arena: Arena, emblem: Picture, ratio: number): Generator<void> {
     const { camera } = this;
     const { tile } = camera;
     const corners = [
@@ -200,11 +231,12 @@ export class Stage {
     this.paintLip(context, arena, SIDE, FRONT, tile * 0.3);
 
     // The floor is painted flat, then laid down one screen line at a time.
-    const floor = paintFloor(arena, emblem.state === "ready" ? emblem.image : null);
+    const floor = yield* paintFloor(arena, emblem.state === "ready" ? emblem.image : null);
     const top = camera.project(corners[0]).y;
     const bottom = camera.project(corners[3]).y;
     const step = 1 / ratio;
-    for (let y = top; y < bottom; y += step) {
+    for (let y = top, line = 1; y < bottom; y += step, line++) {
+      if (line % 48 === 0) yield;
       const row = camera.rowAt(y);
       const left = camera.project({ x: -SIDE, y: row }).x;
       const source = Math.min(floor.height - 1, Math.max(0, (row - FAR) * GRAIN));
@@ -285,6 +317,14 @@ export class Stage {
   }
 }
 
+/** Does all of a job at once. */
+function finish<Result>(work: Generator<void, Result>): Result {
+  for (;;) {
+    const { done, value } = work.next();
+    if (done) return value;
+  }
+}
+
 const wrap = (value: number) => value - Math.floor(value);
 
 // ---- Floors -----------------------------------------------------------------
@@ -300,7 +340,7 @@ const SLABS: Record<FloorKind, { width: number; height: number; shift: number; b
 };
 
 /** The floor seen straight from above. */
-function paintFloor(arena: Arena, emblem: HTMLImageElement | null): HTMLCanvasElement {
+function* paintFloor(arena: Arena, emblem: HTMLImageElement | null): Generator<void, HTMLCanvasElement> {
   const canvas = document.createElement("canvas");
   const width = (canvas.width = Math.round(SIDE * 2 * GRAIN));
   const height = (canvas.height = Math.round((FRONT - FAR) * GRAIN));
@@ -331,6 +371,7 @@ function paintFloor(arena: Arena, emblem: HTMLImageElement | null): HTMLCanvasEl
     }
 
   for (let index = 0; index < 60 * look.wear; index++) {
+    if (index % 8 === 0) yield;
     const radius = (0.3 + random() * 1.3) * GRAIN;
     const x = random() * width;
     const y = random() * height;
@@ -342,6 +383,7 @@ function paintFloor(arena: Arena, emblem: HTMLImageElement | null): HTMLCanvasEl
     context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 
+  yield;
   const pale = arena.floor === "ice";
   context.strokeStyle = pale ? arena.light : arena.seam;
   for (let index = 0; index < look.cracks; index++) {
@@ -383,14 +425,18 @@ function paintFloor(arena: Arena, emblem: HTMLImageElement | null): HTMLCanvasEl
   }
 
   context.globalAlpha = 1;
-  const pixels = context.getImageData(0, 0, width, height);
-  for (let index = 0; index < pixels.data.length; index += 4) {
+  yield;
+  const { data } = context.getImageData(0, 0, width, height);
+  const across = width * 4;
+  for (let index = 0; index < data.length; index += 4) {
+    if (index % (across * 48) === 0) yield;
     const grain = (random() - 0.5) * 16 * look.wear;
-    pixels.data[index] += grain;
-    pixels.data[index + 1] += grain;
-    pixels.data[index + 2] += grain;
+    data[index] += grain;
+    data[index + 1] += grain;
+    data[index + 2] += grain;
   }
-  context.putImageData(pixels, 0, 0);
+  context.putImageData(new ImageData(data, width, height), 0, 0);
+  yield;
   return canvas;
 }
 
